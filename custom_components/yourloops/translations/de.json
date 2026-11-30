@@ -1,0 +1,137 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "YourLoops einrichten",
+        "description": "Es gibt Daten der früheren Pyscript-Fassung (pyscript/yourloops.py). Übernehmen oder neu anmelden?",
+        "menu_options": {
+          "uebernehmen": "Bisherige Einrichtung übernehmen",
+          "anmelden": "Neu anmelden (mit E-Mail-Code)"
+        }
+      },
+      "uebernehmen": {
+        "title": "Pyscript-Fassung übernehmen",
+        "description": "Übernommen werden:\n- Hilfsperson-Konto: {email}\n- Anmeldung vorhanden: {anmeldung}\n- Nightscout: {nightscout}\n- Push an: {melden}\n- Seite beim Antippen: {dashboard}\n\nDabei wird nichts an YourLoops geschickt. Die Integration startet, sobald pyscript/yourloops.py gelöscht ist. Dann löst sie das MQTT-Gerät „YourLoops (DBLG1)“ ab: gleiche Entitäts-IDs, Verlauf und Statistik bleiben."
+      },
+      "anmelden": {
+        "title": "Bei YourLoops anmelden",
+        "description": "E-Mail und Passwort des Hilfsperson-Kontos (nicht des Patientenkontos). Achtung: YourLoops sperrt das Konto nach 5 falschen Passwörtern. {fehler}",
+        "data": {
+          "email": "E-Mail",
+          "passwort": "Passwort"
+        },
+        "data_description": {
+          "email": "Hilfsperson-Konto, das der Patient in YourLoops eingeladen hat.",
+          "passwort": "Wird nur für neue Anmeldungen gebraucht (danach reicht der Zugangstoken)."
+        }
+      },
+      "code": {
+        "title": "Code aus der E-Mail",
+        "description": "YourLoops hat einen Code an {email} geschickt (gilt etwa {minuten} Minuten). {fehler}",
+        "data": {
+          "code": "Code"
+        },
+        "data_description": {
+          "code": "Nur die Ziffern aus der E-Mail."
+        }
+      }
+    },
+    "error": {
+      "pyscript_aktiv": "Die Pyscript-Fassung (pyscript/yourloops.py) läuft noch. Für eine neue Anmeldung die Datei zuerst löschen.",
+      "abgelehnt": "Anmeldung abgelehnt – E-Mail oder Passwort falsch?",
+      "captcha": "YourLoops verlangt gerade ein Captcha – bitte später noch einmal.",
+      "gesperrt": "Das Konto ist gesperrt (zu viele Versuche).",
+      "netz": "YourLoops ist gerade nicht erreichbar.",
+      "unerwartet": "Unerwartete Antwort von YourLoops.",
+      "code_ungueltig": "Bitte nur die Ziffern aus der E-Mail eingeben.",
+      "code_falsch": "Code nicht angenommen – bitte noch einmal.",
+      "noch_ein_code": "YourLoops möchte noch einen Code – bitte den neuen aus der E-Mail eingeben."
+    },
+    "abort": {
+      "single_instance_allowed": "YourLoops ist schon eingerichtet.",
+      "already_configured": "Dieses Hilfsperson-Konto ist schon eingerichtet.",
+      "keine_anmeldung": "Es ist keine Anmeldung offen – bitte die Einrichtung neu starten.",
+      "code_abgelaufen": "Der Code ist abgelaufen – bitte die Einrichtung neu starten.",
+      "code_zu_oft": "Der Code wurde 3× nicht angenommen – bitte die Einrichtung neu starten.",
+      "anmeldung_fehlgeschlagen": "Anmeldung fehlgeschlagen: {fehler}"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "YourLoops – Optionen",
+        "description": "Push-Nachrichten (E-Mail-Code, Fehler), Nightscout und Zugangsdaten.",
+        "data": {
+          "benachrichtigen": "Push an",
+          "dashboard": "Seite beim Antippen der Push",
+          "nightscout_url": "Nightscout-Adresse",
+          "nightscout_token": "Nightscout-Zugangstoken",
+          "nightscout_aktiv": "Behandlungen nach Nightscout übertragen",
+          "email": "E-Mail des Hilfsperson-Kontos",
+          "neues_passwort": "Neues Passwort"
+        },
+        "data_description": {
+          "benachrichtigen": "Benachrichtigungsdienste der Companion-App (notify.mobile_app_…). Ohne Auswahl erscheinen die Meldungen unter Benachrichtigungen in Home Assistant.",
+          "dashboard": "Pfad, der beim Antippen aufgeht, z. B. /lovelace/yourloops. Leer = Startseite der App.",
+          "nightscout_url": "Leer = keine Übertragung nach Nightscout.",
+          "nightscout_token": "Zugangstoken mit der Rolle careportal (Nightscout → Admin-Werkzeuge).",
+          "nightscout_aktiv": "Aus = nur Sensoren in Home Assistant.",
+          "email": "Nach einer Änderung meldet sich die Integration beim nächsten Abruf neu an (E-Mail-Code).",
+          "neues_passwort": "Leer lassen = unverändert. Ein neues Passwort hebt auch eine Anmeldesperre auf."
+        }
+      }
+    }
+  },
+  "services": {
+    "abrufen": {
+      "name": "Jetzt abrufen",
+      "description": "Holt jetzt die Daten von YourLoops (sonst alle 5 Minuten) und pflegt die Tageswerte.",
+      "fields": {
+        "probelauf": {
+          "name": "Probelauf",
+          "description": "Nur zeigen, was ankäme – nichts speichern oder übertragen."
+        },
+        "token_erneuern": {
+          "name": "Zugangstoken erneuern",
+          "description": "Vorher den Zugang per Refresh-Token erneuern (Test)."
+        },
+        "rueckblick_neu": {
+          "name": "Tageswerte neu",
+          "description": "Alle Tageswerte seit Datenbeginn neu laden und berechnen (dauert 1–2 Minuten)."
+        }
+      }
+    },
+    "reservoir": {
+      "name": "Reservoir eintragen",
+      "description": "Wert von der Pumpe oder Füllmenge beim Wechsel für das laufende Reservoir eintragen.",
+      "fields": {
+        "fuellstand": {
+          "name": "Wert von der Pumpe",
+          "description": "Füllstand laut Pumpe in IE; ab dann wird aus den Abgaben weitergerechnet."
+        },
+        "fuellmenge": {
+          "name": "Füllmenge",
+          "description": "Füllmenge beim Wechsel in IE (gilt auch für die nächsten Reservoirs)."
+        },
+        "zeit": {
+          "name": "Abgelesen um",
+          "description": "Wann der Pumpenwert abgelesen wurde, z. B. 2026-11-25 06:59 (Standard: jetzt)."
+        }
+      }
+    },
+    "anmelden": {
+      "name": "Neu anmelden",
+      "description": "Jetzt neu bei YourLoops anmelden – hebt eine Anmeldesperre auf und schickt ggf. eine Code-Mail."
+    },
+    "code": {
+      "name": "Code eingeben",
+      "description": "Code aus der YourLoops-E-Mail eingeben (falls die Antwort auf die Push-Nachricht nicht geht).",
+      "fields": {
+        "code": {
+          "name": "Code",
+          "description": "Die Ziffern aus der E-Mail."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "domain": "yourloops",
+  "name": "YourLoops (DBLG1)",
+  "after_dependencies": ["mobile_app", "mqtt", "recorder"],
+  "codeowners": ["@bryce2071"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/bryce2071/peBs-yourloops-getter",
+  "integration_type": "device",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/bryce2071/peBs-yourloops-getter/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "3.0.0"
+}

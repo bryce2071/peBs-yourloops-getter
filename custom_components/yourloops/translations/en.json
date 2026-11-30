@@ -1,0 +1,137 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up YourLoops",
+        "description": "Data of the earlier Pyscript version (pyscript/yourloops.py) was found. Take it over or sign in again?",
+        "menu_options": {
+          "uebernehmen": "Take over the existing setup",
+          "anmelden": "Sign in again (with e-mail code)"
+        }
+      },
+      "uebernehmen": {
+        "title": "Take over the Pyscript version",
+        "description": "Taken over:\n- Caregiver account: {email}\n- Sign-in available: {anmeldung}\n- Nightscout: {nightscout}\n- Push to: {melden}\n- Page on tap: {dashboard}\n\nNothing is sent to YourLoops. The integration starts as soon as pyscript/yourloops.py is deleted. It then replaces the MQTT device “YourLoops (DBLG1)”: same entity IDs, history and statistics are kept."
+      },
+      "anmelden": {
+        "title": "Sign in to YourLoops",
+        "description": "E-mail and password of the caregiver account (not the patient account). Note: YourLoops locks the account after 5 wrong passwords. {fehler}",
+        "data": {
+          "email": "E-mail",
+          "passwort": "Password"
+        },
+        "data_description": {
+          "email": "Caregiver account the patient invited in YourLoops.",
+          "passwort": "Only needed for new sign-ins (afterwards the access token is used)."
+        }
+      },
+      "code": {
+        "title": "Code from the e-mail",
+        "description": "YourLoops sent a code to {email} (valid for about {minuten} minutes). {fehler}",
+        "data": {
+          "code": "Code"
+        },
+        "data_description": {
+          "code": "Just the digits from the e-mail."
+        }
+      }
+    },
+    "error": {
+      "pyscript_aktiv": "The Pyscript version (pyscript/yourloops.py) is still running. Delete the file first to sign in again.",
+      "abgelehnt": "Sign-in rejected – wrong e-mail or password?",
+      "captcha": "YourLoops currently asks for a captcha – please try again later.",
+      "gesperrt": "The account is locked (too many attempts).",
+      "netz": "YourLoops cannot be reached right now.",
+      "unerwartet": "Unexpected answer from YourLoops.",
+      "code_ungueltig": "Please enter just the digits from the e-mail.",
+      "code_falsch": "Code not accepted – please try again.",
+      "noch_ein_code": "YourLoops wants another code – please enter the new one from the e-mail."
+    },
+    "abort": {
+      "single_instance_allowed": "YourLoops is already set up.",
+      "already_configured": "This caregiver account is already set up.",
+      "keine_anmeldung": "No sign-in is pending – please restart the setup.",
+      "code_abgelaufen": "The code has expired – please restart the setup.",
+      "code_zu_oft": "The code was rejected 3 times – please restart the setup.",
+      "anmeldung_fehlgeschlagen": "Sign-in failed: {fehler}"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "YourLoops – options",
+        "description": "Push notifications (e-mail code, errors), Nightscout and credentials.",
+        "data": {
+          "benachrichtigen": "Push to",
+          "dashboard": "Page opened on tap",
+          "nightscout_url": "Nightscout address",
+          "nightscout_token": "Nightscout access token",
+          "nightscout_aktiv": "Upload treatments to Nightscout",
+          "email": "E-mail of the caregiver account",
+          "neues_passwort": "New password"
+        },
+        "data_description": {
+          "benachrichtigen": "Notify services of the companion app (notify.mobile_app_…). Without a selection, messages appear under notifications in Home Assistant.",
+          "dashboard": "Path opened on tap, e.g. /lovelace/yourloops. Empty = app start page.",
+          "nightscout_url": "Empty = no upload to Nightscout.",
+          "nightscout_token": "Access token with the role careportal (Nightscout → admin tools).",
+          "nightscout_aktiv": "Off = only sensors in Home Assistant.",
+          "email": "After a change the integration signs in again at the next fetch (e-mail code).",
+          "neues_passwort": "Leave empty = unchanged. A new password also lifts a sign-in lock."
+        }
+      }
+    }
+  },
+  "services": {
+    "abrufen": {
+      "name": "Fetch now",
+      "description": "Fetches the data from YourLoops now (otherwise every 5 minutes) and updates the daily values.",
+      "fields": {
+        "probelauf": {
+          "name": "Dry run",
+          "description": "Only show what would arrive – store or upload nothing."
+        },
+        "token_erneuern": {
+          "name": "Renew access token",
+          "description": "Renew the access via refresh token first (test)."
+        },
+        "rueckblick_neu": {
+          "name": "Recalculate daily values",
+          "description": "Reload and recalculate all daily values since the start of the data (takes 1–2 minutes)."
+        }
+      }
+    },
+    "reservoir": {
+      "name": "Enter reservoir",
+      "description": "Enter the value shown by the pump or the fill amount at the change for the current reservoir.",
+      "fields": {
+        "fuellstand": {
+          "name": "Value from the pump",
+          "description": "Reservoir level shown by the pump in U; from then on it is calculated from the deliveries."
+        },
+        "fuellmenge": {
+          "name": "Fill amount",
+          "description": "Fill amount at the change in U (also used for the next reservoirs)."
+        },
+        "zeit": {
+          "name": "Read at",
+          "description": "When the pump value was read, e.g. 2026-11-25 06:59 (default: now)."
+        }
+      }
+    },
+    "anmelden": {
+      "name": "Sign in again",
+      "description": "Sign in to YourLoops now – lifts a sign-in lock and sends an e-mail code if needed."
+    },
+    "code": {
+      "name": "Enter code",
+      "description": "Enter the code from the YourLoops e-mail (if replying to the push notification does not work).",
+      "fields": {
+        "code": {
+          "name": "Code",
+          "description": "The digits from the e-mail."
+        }
+      }
+    }
+  }
+}

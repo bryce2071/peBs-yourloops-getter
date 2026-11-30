@@ -1,0 +1,46 @@
+abrufen:
+  fields:
+    probelauf:
+      selector:
+        boolean:
+    token_erneuern:
+      selector:
+        boolean:
+    rueckblick_neu:
+      selector:
+        boolean:
+
+reservoir:
+  fields:
+    fuellstand:
+      example: 161
+      selector:
+        number:
+          min: 0
+          max: 400
+          step: 0.1
+          mode: box
+          unit_of_measurement: IE
+    fuellmenge:
+      example: 280
+      selector:
+        number:
+          min: 20
+          max: 400
+          step: 1
+          mode: box
+          unit_of_measurement: IE
+    zeit:
+      example: "2026-11-25 06:59"
+      selector:
+        text:
+
+anmelden:
+
+code:
+  fields:
+    code:
+      required: true
+      example: "123456"
+      selector:
+        text:
