@@ -57,7 +57,7 @@ async def test_erster_abruf_sensoren_nightscout_und_tageswerte(hass, netz_attrap
     assert zustand(hass, "sensor.yourloops_einstellung_insulintyp").state == "2"
     assert len(hass.entitaeten) == 81
     # Gerät mit der DBLG1-Software
-    geraet = hass.geraete.async_get_device({("yourloops", "yourloops_dblg1")})
+    geraet = hass.geraete._suchen({("yourloops", "yourloops_dblg1")})
     assert geraet is not None and geraet.sw_version == "9.9.9.9"
 
     # Nightscout: Behandlungen mit Kennung, Doppelte verhindert hochgeladen.json

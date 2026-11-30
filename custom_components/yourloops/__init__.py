@@ -27,7 +27,7 @@ from homeassistant.helpers.typing import ConfigType
 
 from .beschreibung import SENSOREN
 from .const import DIENSTE, DOMAIN, GERAET_ID, MQTT_PRAEFIX, PYSCRIPT_DIENST
-from .kern import YourLoopsKern
+from .kern import YourLoopsKern, geraet_suchen
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -115,7 +115,7 @@ async def mqtt_geraet_abloesen(hass: HomeAssistant, kern: YourLoopsKern) -> int:
         if e.platform == "mqtt" and str(e.unique_id or "").startswith(MQTT_PRAEFIX)
     ]
     geraete = dr.async_get(hass)
-    geraet = geraete.async_get_device(identifiers={("mqtt", GERAET_ID)})
+    geraet = geraet_suchen(geraete, ("mqtt", GERAET_ID))
     if not alte and geraet is None:
         return 0
     _LOGGER.info("YourLoops: löse das MQTT-Gerät der Pyscript-Fassung ab (%s Entitäten)", len(alte))
@@ -131,7 +131,7 @@ async def mqtt_geraet_abloesen(hass: HomeAssistant, kern: YourLoopsKern) -> int:
         entity_ids.append(e.entity_id)
         if register.async_get(e.entity_id) is not None:
             register.async_remove(e.entity_id)
-    geraet = geraete.async_get_device(identifiers={("mqtt", GERAET_ID)})
+    geraet = geraet_suchen(geraete, ("mqtt", GERAET_ID))
     if geraet is not None:
         geraete.async_remove_device(geraet.id)
     if hass.services.has_service("mqtt", "publish"):

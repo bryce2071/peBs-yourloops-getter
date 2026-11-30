@@ -343,7 +343,11 @@ class GeraeteRegister:
         self.geraete: dict[str, Geraet] = {}
         self.entfernt: list[str] = []
 
-    def async_get_device(self, identifiers: set[tuple[str, str]]) -> Geraet | None:
+    @property
+    def devices(self) -> dict[str, Geraet]:
+        return self.geraete
+
+    def _suchen(self, identifiers: set[tuple[str, str]]) -> Geraet | None:
         for g in self.geraete.values():
             if g.identifiers & set(identifiers):
                 return g
@@ -360,7 +364,7 @@ class GeraeteRegister:
         return g
 
     def anlegen(self, info: dict[str, Any]) -> Geraet:
-        g = self.async_get_device(info["identifiers"])
+        g = self._suchen(info["identifiers"])
         if g is None:
             g = Geraet(f"g{len(self.geraete) + 1}", set(info["identifiers"]), info["name"], info.get("sw_version"))
             self.geraete[g.id] = g

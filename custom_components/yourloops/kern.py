@@ -74,6 +74,14 @@ KNOPF_NEU = [{"action": AKTION_NEU, "title": "Neuen Code anfordern"}]
 EINGABEFELDER = ("reservoir_korrektur", "reservoir_fuellmenge")
 
 
+def geraet_suchen(register: Any, kennung: tuple[str, str]) -> Any:
+    """Gerät mit dieser Kennung (ohne das seit 2026 veraltete ``async_get_device``)."""
+    for geraet in list(register.devices.values()):
+        if kennung in geraet.identifiers:
+            return geraet
+    return None
+
+
 def _hash(*teile: Any) -> str:
     return hashlib.sha256("\x1f".join([str(t) for t in teile]).encode("utf-8")).hexdigest()[:24]
 
@@ -297,7 +305,7 @@ class YourLoopsKern:
             return
         self.sw_version = version
         register = dr.async_get(self.hass)
-        geraet = register.async_get_device(identifiers={(DOMAIN, GERAET_ID)})
+        geraet = geraet_suchen(register, (DOMAIN, GERAET_ID))
         if geraet is not None:
             register.async_update_device(geraet.id, sw_version=version)
 
