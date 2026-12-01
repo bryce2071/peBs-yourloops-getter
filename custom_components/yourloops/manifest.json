@@ -1,6 +1,6 @@
 {
   "domain": "yourloops",
-  "name": "YourLoops (DBLG1)",
+  "name": "peBs YourLoops (DBLG1)",
   "after_dependencies": ["mobile_app", "mqtt", "recorder"],
   "codeowners": ["@bryce2071"],
   "config_flow": true,
