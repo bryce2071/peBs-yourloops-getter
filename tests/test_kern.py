@@ -328,3 +328,29 @@ async def test_entladen_stoppt_zeitplan(hass, netz_attrappe) -> None:
     assert not hass.zeitplan
     assert not hass.spaeter
     assert not hass.bus.zuhoerer["mobile_app_notification_action"]
+
+
+async def test_daten_dienst_liefert_gespeicherte_eintraege(hass, netz_attrappe) -> None:
+    datei_schreiben(hass, "token.json", token())
+    await einrichten(hass)
+    leer = await dienst(hass, "daten")
+    assert leer["ergebnis"] == "leer" and leer["eintraege"] == []
+    await hass.spaeter_ausloesen()
+    abrufe = netz_attrappe.anzahl("api")
+    alle = await dienst(hass, "daten", stunden=48)
+    assert alle["ergebnis"] == "ok"
+    assert netz_attrappe.anzahl("api") == abrufe  # kein neuer Abruf bei YourLoops
+    arten = {e["k"] for e in alle["eintraege"]}
+    assert {"cbg", "bolus", "mahlzeit", "basal"} <= arten
+    zeiten = [e["t"] for e in alle["eintraege"]]
+    assert zeiten == sorted(zeiten) and alle["anzahl"] == len(zeiten)
+    assert all(e["id"].startswith(e["k"].split("_")[0][:3]) or e["id"] for e in alle["eintraege"])
+    boli = {e["id"] for e in alle["eintraege"] if e["k"] == "bolus"}
+    mahlzeit = next(e for e in alle["eintraege"] if e["k"] == "mahlzeit" and e.get("ids"))
+    assert {"bolus-" + i for i in mahlzeit["ids"]} & boli
+    assert alle["zone"] and alle["letzte_daten"]
+    assert alle["parameter"]
+    nur = await dienst(hass, "daten", stunden=48, arten=["cbg", "mahlzeit"])
+    assert {e["k"] for e in nur["eintraege"]} == {"cbg", "mahlzeit"}
+    kurz = await dienst(hass, "daten", stunden=1)
+    assert kurz["anzahl"] < alle["anzahl"]

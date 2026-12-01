@@ -105,6 +105,14 @@ def Coerce(typ: Any) -> Any:  # noqa: N802
     return typ
 
 
+def All(*_: Any, **__: Any) -> Any:  # noqa: N802
+    return "all"
+
+
+def Range(*_: Any, **__: Any) -> Any:  # noqa: N802
+    return "range"
+
+
 # ---------------------------------------------------------------- core
 
 
@@ -805,6 +813,8 @@ def installieren() -> None:
         Marker=Marker,
         Any=Any_,
         Coerce=Coerce,
+        All=All,
+        Range=Range,
         ALLOW_EXTRA="allow_extra",
     )
     _modul("homeassistant")
@@ -859,6 +869,7 @@ def installieren() -> None:
         config_entry_only_config_schema=lambda domain: {"nur_eintraege": domain},
         string=str,
         boolean=bool,
+        ensure_list=lambda wert: wert if isinstance(wert, list) else [wert],
     )
     _modul("homeassistant.helpers.typing", ConfigType=dict)
     _modul(

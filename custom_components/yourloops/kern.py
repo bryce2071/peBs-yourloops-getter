@@ -41,6 +41,7 @@ from .const import (
     CODE_GUELTIG_MIN,
     CONF_EMAIL,
     CONF_PASSWORT,
+    DATEN_MAX_STUNDEN,
     DOMAIN,
     ERSTER_ABRUF_STUNDEN,
     FENSTER_STUNDEN,
@@ -1126,7 +1127,47 @@ class YourLoopsKern:
             return await self._anmelden_jetzt()
         if name == "code":
             return await self._code_einreichen(daten.get("code"))
+        if name == "daten":
+            return await self._dienst_daten(daten.get("stunden", 30), daten.get("arten"))
         return {"ergebnis": "fehler", "text": "unbekannter Dienst"}
+
+    async def _dienst_daten(self, stunden: Any, arten: Any) -> dict[str, Any]:
+        """Die gespeicherten Einträge (Glukose, Boli, Mahlzeiten, Extra-KH, Basal, Alarme …) für andere Integrationen.
+
+        Liefert, was der letzte Abruf in speicher.json abgelegt hat – ohne neuen Abruf bei YourLoops. Glukose reicht
+        50 Stunden zurück, Insulinabgaben bis zum letzten Reservoirwechsel (höchstens 7 Tage). Zeiten in UTC (ISO),
+        ``id`` ist der Schlüssel im Speicher (z. B. ``bolus-<id>``; Mahlzeiten verweisen mit ``ids`` auf ihre Boli).
+        """
+        try:
+            stunden = min(max(float(stunden), 0.5), float(DATEN_MAX_STUNDEN))
+        except (TypeError, ValueError):
+            stunden = 30.0
+        gewuenscht = {str(a) for a in (arten or []) if a}
+        grenze = _iso_utc(dt_util.utcnow() - datetime.timedelta(hours=stunden))
+        sp = await self._json("speicher.json", {})
+        eintraege = sorted(
+            (
+                dict(e, id=key)
+                for key, e in (sp.items() if isinstance(sp, dict) else [])
+                if isinstance(e, dict)
+                and str(e.get("t") or "") >= grenze
+                and (not gewuenscht or e.get("k") in gewuenscht)
+            ),
+            key=lambda e: str(e["t"]),
+        )
+        z = await self._zustand()
+        ein = await self._json("einstellungen.json", {})
+        parameter = (ein.get("einstellungen") or {}).get("parameter") if isinstance(ein, dict) else None
+        return {
+            "ergebnis": "ok" if sp else "leer",
+            "zone": self.zone,
+            "ab": grenze,
+            "letzte_daten": z.get("letzte_daten"),
+            "anzahl": len(eintraege),
+            "eintraege": eintraege,
+            "ereignisse": await self._json("ereignisse.json", {}),
+            "parameter": parameter or {},
+        }
 
     async def _dienst_abrufen(self, probelauf: bool, token_erneuern: bool, rueckblick_neu: bool) -> dict[str, Any]:
         """Jetzt Daten von YourLoops holen (sonst alle 5 Minuten)."""

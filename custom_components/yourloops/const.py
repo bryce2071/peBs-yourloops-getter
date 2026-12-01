@@ -4,7 +4,7 @@ from __future__ import annotations
 
 DOMAIN = "yourloops"
 NAME = "YourLoops (DBLG1)"
-VERSION = "3.0.1"
+VERSION = "3.1.0"
 REPO = "https://github.com/bryce2071/peBs-yourloops-getter"
 
 # Werte aus der öffentlichen Konfiguration der Web-App (app.your-loops.com/config.*.js)
@@ -39,6 +39,7 @@ BLOCK_TAGE = 7  # Tage je Abruf beim Nachladen
 MAX_BLOECKE = 20  # Abrufe je Lauf beim Nachladen (mit 2 s Pause)
 START_VERZOEGERUNG_S = 30  # erster Abruf nach dem Start
 GLUKOSE_GUELTIG_S = 1800  # Glukose ohne neue Werte nach 30 min „nicht verfügbar“
+DATEN_MAX_STUNDEN = 168  # Dienst yourloops.daten: so weit zurück (der Speicher hält Glukose 50 h, Insulin bis 7 Tage)
 
 # Einrichtung (data) und Optionen
 CONF_EMAIL = "email"
@@ -62,7 +63,7 @@ SIGNAL_WERTE = f"{DOMAIN}_werte"
 SIGNAL_PARAMETER = f"{DOMAIN}_parameter"
 
 # Dienste (yourloops.<name>)
-DIENSTE = ("abrufen", "reservoir", "anmelden", "code")
+DIENSTE = ("abrufen", "reservoir", "anmelden", "code", "daten")
 
 # Push-Aktionen (Companion-App)
 AKTION_CODE = "YOURLOOPS_CODE"

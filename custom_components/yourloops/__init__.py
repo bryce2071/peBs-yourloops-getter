@@ -26,7 +26,7 @@ from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.helpers.typing import ConfigType
 
 from .beschreibung import SENSOREN
-from .const import DIENSTE, DOMAIN, GERAET_ID, MQTT_PRAEFIX, PYSCRIPT_DIENST
+from .const import DATEN_MAX_STUNDEN, DIENSTE, DOMAIN, GERAET_ID, MQTT_PRAEFIX, PYSCRIPT_DIENST
 from .kern import YourLoopsKern, geraet_suchen
 
 _LOGGER = logging.getLogger(__name__)
@@ -52,6 +52,12 @@ SCHEMAS = {
     ),
     "anmelden": vol.Schema({}),
     "code": vol.Schema({vol.Required("code"): cv.string}),
+    "daten": vol.Schema(
+        {
+            vol.Optional("stunden", default=30): vol.All(vol.Coerce(float), vol.Range(min=0.5, max=DATEN_MAX_STUNDEN)),
+            vol.Optional("arten"): vol.All(cv.ensure_list, [cv.string]),
+        }
+    ),
 }
 
 type YourLoopsConfigEntry = ConfigEntry[YourLoopsKern]

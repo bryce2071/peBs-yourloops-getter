@@ -132,6 +132,20 @@
           "description": "The digits from the e-mail."
         }
       }
+    },
+    "daten": {
+      "name": "Provide data",
+      "description": "Returns the stored entries (glucose, boluses, meals, extra carbs, basal, alarms …) as a response – for analyses and other integrations. Does not fetch from YourLoops.",
+      "fields": {
+        "stunden": {
+          "name": "Hours back",
+          "description": "Time span until now (glucose goes back 50 hours, insulin until the reservoir change)."
+        },
+        "arten": {
+          "name": "Kinds",
+          "description": "Only these kinds, e.g. cbg (glucose), bolus, mahlzeit (meal), kh_extra (rescue carbs). Empty = all."
+        }
+      }
     }
   }
 }

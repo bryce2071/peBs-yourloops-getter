@@ -44,3 +44,37 @@ code:
       example: "123456"
       selector:
         text:
+
+daten:
+  fields:
+    stunden:
+      example: 30
+      default: 30
+      selector:
+        number:
+          min: 0.5
+          max: 168
+          step: 0.5
+          mode: box
+          unit_of_measurement: h
+    arten:
+      example: ["cbg", "bolus", "mahlzeit"]
+      selector:
+        select:
+          multiple: true
+          custom_value: true
+          options:
+            - cbg
+            - bolus
+            - basal
+            - mahlzeit
+            - kh_extra
+            - alarm
+            - aktivitaet
+            - bz
+            - iob
+            - warmup
+            - modus
+            - reservoir
+            - prime
+            - spuelung

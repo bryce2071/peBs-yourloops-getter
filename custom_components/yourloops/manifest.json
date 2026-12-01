@@ -1,8 +1,14 @@
 {
   "domain": "yourloops",
   "name": "peBs YourLoops (DBLG1)",
-  "after_dependencies": ["mobile_app", "mqtt", "recorder"],
-  "codeowners": ["@bryce2071"],
+  "after_dependencies": [
+    "mobile_app",
+    "mqtt",
+    "recorder"
+  ],
+  "codeowners": [
+    "@bryce2071"
+  ],
   "config_flow": true,
   "dependencies": [],
   "documentation": "https://github.com/bryce2071/peBs-yourloops-getter",
@@ -11,5 +17,5 @@
   "issue_tracker": "https://github.com/bryce2071/peBs-yourloops-getter/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "3.0.1"
+  "version": "3.1.0"
 }

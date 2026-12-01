@@ -132,6 +132,20 @@
           "description": "Die Ziffern aus der E-Mail."
         }
       }
+    },
+    "daten": {
+      "name": "Daten liefern",
+      "description": "Gibt die gespeicherten Einträge (Glukose, Boli, Mahlzeiten, Extra-KH, Basal, Alarme …) als Antwort zurück – für Auswertungen und andere Integrationen. Ruft nichts neu bei YourLoops ab.",
+      "fields": {
+        "stunden": {
+          "name": "Stunden zurück",
+          "description": "Zeitraum bis jetzt (Glukose reicht 50 Stunden zurück, Insulin bis zum Reservoirwechsel)."
+        },
+        "arten": {
+          "name": "Arten",
+          "description": "Nur diese Arten, z. B. cbg (Glukose), bolus, mahlzeit, kh_extra (Hypo-KH). Leer = alle."
+        }
+      }
     }
   }
 }
