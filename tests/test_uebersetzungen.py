@@ -76,7 +76,8 @@ def test_dialoge_fehler_und_abbrueche_uebersetzt() -> None:
 def test_versionen_gleich() -> None:
     assert MANIFEST["version"] == const.VERSION
     assert MANIFEST["domain"] == const.DOMAIN
-    assert HACS["name"] == MANIFEST["name"] == const.NAME
+    # Anzeigename mit „peBs“ davor; das Gerät heißt weiter wie das frühere MQTT-Gerät (const.NAME).
+    assert HACS["name"] == MANIFEST["name"] == f"peBs {const.NAME}"
     assert MANIFEST["single_config_entry"] is True and MANIFEST["config_flow"] is True
 
 
