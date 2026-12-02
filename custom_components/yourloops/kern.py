@@ -76,9 +76,15 @@ EINGABEFELDER = ("reservoir_korrektur", "reservoir_fuellmenge")
 
 
 def geraet_suchen(register: Any, kennung: tuple[str, str]) -> Any:
-    """Gerät mit dieser Kennung (ohne das seit 2026 veraltete ``async_get_device``)."""
-    for geraet in list(register.devices.values()):
-        if kennung in geraet.identifiers:
+    """Gerät mit dieser Kennung in der Geräteliste von Home Assistant.
+
+    Die Liste wird durchlaufen und nicht wie ein Wörterbuch gelesen: ``devices.values()`` ist veraltet und fällt
+    mit Home Assistant 2027.9 weg, ``async_get_device`` ist seit 2026 veraltet. Neuere Versionen liefern beim
+    Durchlaufen die Geräte selbst, ältere die Geräte-IDs – beides geht.
+    """
+    for eintrag in list(register.devices):
+        geraet = register.async_get(eintrag) if isinstance(eintrag, str) else eintrag
+        if geraet is not None and kennung in geraet.identifiers:
             return geraet
     return None
 

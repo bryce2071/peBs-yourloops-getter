@@ -110,14 +110,17 @@ ist.
 
 Wer die frühere Pyscript-Fassung (`pyscript/yourloops.py` mit MQTT-Gerät) nutzt:
 
-1. Integration installieren, neu starten und hinzufügen – im ersten Schritt **„Bisherige Einrichtung übernehmen“**
-   wählen. Übernommen werden die Zugangsdaten aus `secrets.yaml`, die Anmeldung (Token) und die Vorgaben aus
-   `pyscript/yourloops.py` (Push-Ziele, Dashboard, Nightscout). Dabei wird nichts an YourLoops geschickt.
+1. Im Marketplace **Version 3.1.0** installieren (beim Herunterladen die Version wählen), neu starten und die
+   Integration hinzufügen – im ersten Schritt **„Bisherige Einrichtung übernehmen“** wählen. Übernommen werden die
+   Zugangsdaten aus `secrets.yaml`, die Anmeldung (Token) und die Vorgaben aus `pyscript/yourloops.py`
+   (Push-Ziele, Dashboard, Nightscout). Dabei wird nichts an YourLoops geschickt.
 2. `pyscript/yourloops.py` löschen. Solange sie läuft, wartet die Integration.
 3. Die Integration entfernt dann das MQTT-Gerät „YourLoops (DBLG1)“ samt seinen gespeicherten MQTT-Nachrichten und
    legt dieselben Entitäten neu an – **gleiche Entitäts-IDs**, Verlauf und Statistik bleiben. Die Dateien in
    `<config>/yourloops/` werden weiter genutzt (keine doppelten Einträge in Nightscout).
-4. Dashboards und Automationen, die `pyscript.yourloops_…` aufrufen, auf `yourloops.…` umstellen.
+4. Danach auf die aktuelle Version aktualisieren. Ab 3.1.1 ist die Ablösung des MQTT-Geräts nicht mehr eingebaut,
+   weil sie nur einmal gebraucht wird.
+5. Dashboards und Automationen, die `pyscript.yourloops_…` aufrufen, auf `yourloops.…` umstellen.
 
 ## Fehlerbehebung
 

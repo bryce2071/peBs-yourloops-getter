@@ -355,6 +355,9 @@ class GeraeteRegister:
     def devices(self) -> dict[str, Geraet]:
         return self.geraete
 
+    def async_get(self, geraet_id: str) -> Geraet | None:
+        return self.geraete.get(geraet_id)
+
     def _suchen(self, identifiers: set[tuple[str, str]]) -> Geraet | None:
         for g in self.geraete.values():
             if g.identifiers & set(identifiers):

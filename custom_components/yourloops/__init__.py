@@ -6,14 +6,13 @@ Wechsel und Modi, Therapie-Einstellungen, geschätzter Reservoir-Füllstand und 
 als Langzeitstatistik (``yourloops:<name>``). Nur zur Anzeige und Auswertung – Therapieentscheidungen trifft
 weiter das DBLG1.
 
-Übernahme aus der früheren Pyscript-Fassung (pyscript/yourloops.py mit MQTT-Gerät): Solange die Pyscript-Datei
-läuft, wartet die Integration. Danach löst sie das MQTT-Gerät „YourLoops (DBLG1)“ ab – dieselben Entitäts-IDs,
-Verlauf und Statistik bleiben – und nutzt die vorhandenen Dateien in <config>/yourloops/ weiter.
+Übernahme aus der früheren Pyscript-Fassung (pyscript/yourloops.py): Solange die Pyscript-Datei läuft, wartet
+die Integration; die vorhandenen Dateien in <config>/yourloops/ nutzt sie weiter. Das MQTT-Gerät der
+Pyscript-Fassung hat sie bis Version 3.1.0 selbst abgelöst (siehe README).
 """
 
 from __future__ import annotations
 
-import asyncio
 import logging
 
 import voluptuous as vol
@@ -22,12 +21,11 @@ from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import ConfigEntryNotReady, ServiceValidationError
-from homeassistant.helpers import config_validation as cv, device_registry as dr, entity_registry as er
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
-from .beschreibung import SENSOREN
-from .const import DATEN_MAX_STUNDEN, DIENSTE, DOMAIN, GERAET_ID, MQTT_PRAEFIX, PYSCRIPT_DIENST
-from .kern import YourLoopsKern, geraet_suchen
+from .const import DATEN_MAX_STUNDEN, DIENSTE, DOMAIN, PYSCRIPT_DIENST
+from .kern import YourLoopsKern
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -83,7 +81,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: YourLoopsConfigEntry) -> bool:
-    """Pyscript-Fassung abwarten, MQTT-Gerät ablösen, Entitäten anlegen, Abruf starten."""
+    """Pyscript-Fassung abwarten, Entitäten anlegen, Abruf starten."""
     if hass.services.has_service(*PYSCRIPT_DIENST):
         raise ConfigEntryNotReady(
             "Die Pyscript-Fassung (pyscript/yourloops.py) läuft noch – bitte die Datei löschen, dann geht es weiter."
@@ -91,7 +89,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: YourLoopsConfigEntry) ->
     kern = YourLoopsKern(hass, entry)
     entry.async_on_unload(kern.async_stop)
     await kern.async_vorbereiten()
-    await mqtt_geraet_abloesen(hass, kern)
     entry.runtime_data = kern
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     await kern.async_start()
@@ -105,60 +102,3 @@ async def async_unload_entry(hass: HomeAssistant, entry: YourLoopsConfigEntry) -
 
 async def _optionen_geaendert(hass: HomeAssistant, entry: YourLoopsConfigEntry) -> None:
     await hass.config_entries.async_reload(entry.entry_id)
-
-
-async def mqtt_geraet_abloesen(hass: HomeAssistant, kern: YourLoopsKern) -> int:
-    """Das MQTT-Gerät der Pyscript-Fassung entfernen, damit die Entitäts-IDs frei werden.
-
-    Entfernt die Registry-Einträge (Plattform mqtt, unique_id yourloops_…) und das Gerät und leert die
-    gespeicherten (retained) MQTT-Nachrichten der Pyscript-Fassung – sonst entstünde das Gerät beim nächsten
-    Start wieder. Verlauf und Statistik hängen an der Entitäts-ID und bleiben. Gibt die Zahl der Entitäten zurück.
-    """
-    register = er.async_get(hass)
-    alte = [
-        e
-        for e in list(register.entities.values())
-        if e.platform == "mqtt" and str(e.unique_id or "").startswith(MQTT_PRAEFIX)
-    ]
-    geraete = dr.async_get(hass)
-    geraet = geraet_suchen(geraete, ("mqtt", GERAET_ID))
-    if not alte and geraet is None:
-        return 0
-    _LOGGER.info("YourLoops: löse das MQTT-Gerät der Pyscript-Fassung ab (%s Entitäten)", len(alte))
-    themen: dict[str, str] = {}  # Schlüssel → Plattform
-    for key, (plattform, _eid, _b) in SENSOREN.items():
-        themen[key] = plattform
-    for key in kern.parameter:
-        themen[key] = "sensor"
-    entity_ids = []
-    for e in alte:
-        key = str(e.unique_id)[len(MQTT_PRAEFIX) :]
-        themen.setdefault(key, e.domain)
-        entity_ids.append(e.entity_id)
-        if register.async_get(e.entity_id) is not None:
-            register.async_remove(e.entity_id)
-    geraet = geraet_suchen(geraete, ("mqtt", GERAET_ID))
-    if geraet is not None:
-        geraete.async_remove_device(geraet.id)
-    if hass.services.has_service("mqtt", "publish"):
-        for key, plattform in themen.items():
-            for thema in (
-                f"homeassistant/{plattform}/yourloops/{key}/config",
-                f"yourloops/{key}/state",
-                f"yourloops/{key}/attr",
-            ):
-                try:
-                    await hass.services.async_call(
-                        "mqtt", "publish", {"topic": thema, "payload": "", "retain": True}, blocking=True
-                    )
-                except Exception as err:  # noqa: BLE001
-                    _LOGGER.warning("YourLoops: MQTT-Thema %s nicht geleert: %s", thema, err)
-    # Warten, bis die alten Entitäten weg sind (Home Assistant entfernt sie im Hintergrund)
-    for _ in range(40):
-        if all(hass.states.get(eid) is None for eid in entity_ids):
-            break
-        await asyncio.sleep(0.25)
-    for eid in entity_ids:
-        if hass.states.get(eid) is not None and register.async_get(eid) is None:
-            hass.states.async_remove(eid)
-    return len(alte)

@@ -270,54 +270,34 @@ async def test_pyscript_fassung_laeuft_noch(hass, netz_attrappe) -> None:
     assert not hass.entitaeten
 
 
-async def test_mqtt_geraet_wird_abgeloest(hass, netz_attrappe) -> None:
-    """Das frühere MQTT-Gerät verschwindet, die Entitäts-IDs bleiben dieselben."""
-    alt = {
-        "sensor.yourloops_glukose": "yourloops_glukose",
-        "binary_sensor.yourloops_loop_aktiv": "yourloops_loop_aktiv",
-        "number.yourloops_reservoir_korrigieren": "yourloops_reservoir_korrektur",
-        "sensor.yourloops_einstellung_zielwert": "yourloops_einst_zielwert",
-        "sensor.yourloops_sensor_aufwaermen": "yourloops_sensor_aufwaermen",  # Überbleibsel einer alten Fassung
-    }
-    for eid, uid in alt.items():
-        hass.register.entities[eid] = ha_attrappe.RegistryEintrag(eid, "mqtt", uid)
-        hass.states.setzen(eid, "1")
-    hass.register.entities["sensor.anderes"] = ha_attrappe.RegistryEintrag("sensor.anderes", "mqtt", "anderes")
-    hass.geraete.geraete["m1"] = ha_attrappe.Geraet("m1", {("mqtt", "yourloops_dblg1")}, "YourLoops (DBLG1)")
-    datei_schreiben(
-        hass,
-        "einstellungen.json",
-        {
-            "entdecken": [
-                {"key": "einst_zielwert", "name": "Zielwert", "einheit": "mg/dL", "dc": "blood_glucose_concentration"}
-            ]
-        },
-    )
+def test_geraet_suchen_ohne_veraltete_zugriffe() -> None:
+    """Die Geräteliste wird durchlaufen, nie wie ein Wörterbuch gelesen (fällt mit Home Assistant 2027.9 weg)."""
+    from custom_components.yourloops.kern import geraet_suchen  # noqa: PLC0415
+
+    gesucht = ha_attrappe.Geraet("g1", {("yourloops", "yourloops_dblg1")}, "YourLoops (DBLG1)")
+    anderes = ha_attrappe.Geraet("g2", {("mqtt", "anderes")}, "Anderes")
+
+    class NeueGeraeteliste:
+        """Neuere Fassungen: Durchlaufen liefert die Geräte selbst, ``values()`` gibt es nicht."""
+
+        devices = (anderes, gesucht)
+
+    assert geraet_suchen(NeueGeraeteliste(), ("yourloops", "yourloops_dblg1")) is gesucht
+
+    alt = ha_attrappe.GeraeteRegister()  # ältere Fassungen: Durchlaufen liefert die Geräte-IDs
+    alt.geraete.update({"g2": anderes, "g1": gesucht})
+    assert geraet_suchen(alt, ("yourloops", "yourloops_dblg1")) is gesucht
+    assert geraet_suchen(alt, ("yourloops", "fehlt")) is None
+
+
+async def test_neue_dblg1_software_landet_im_geraet(hass, netz_attrappe) -> None:
+    """Neue Softwareversion des DBLG1 → die Geräteseite in Home Assistant zeigt sie."""
     datei_schreiben(hass, "token.json", token())
     await einrichten(hass)
-    for eid in alt:
-        if eid == "sensor.yourloops_sensor_aufwaermen":
-            assert eid not in hass.register.entities and hass.states.get(eid) is None
-        else:
-            assert hass.register.entities[eid].platform == "yourloops", eid
-    assert hass.register.entities["sensor.anderes"].platform == "mqtt"  # fremde Entitäten bleiben
-    assert "m1" in hass.geraete.entfernt
-    themen = {d["topic"]: d for d in hass.services.gefiltert("mqtt", "publish")}
-    for thema in (
-        "homeassistant/sensor/yourloops/glukose/config",
-        "homeassistant/number/yourloops/reservoir_korrektur/config",
-        "homeassistant/sensor/yourloops/einst_zielwert/config",
-        "homeassistant/sensor/yourloops/sensor_aufwaermen/config",
-        "yourloops/status/state",
-        "yourloops/glukose/attr",
-    ):
-        assert themen[thema]["payload"] == "" and themen[thema]["retain"] is True, thema
-    # Zweiter Start: nichts mehr abzulösen
-    hass.services.aufrufe.clear()
-    from custom_components.yourloops import mqtt_geraet_abloesen  # noqa: PLC0415
-
-    assert await mqtt_geraet_abloesen(hass, hass.config_entries.liste[0].runtime_data) == 0
-    assert not hass.services.gefiltert("mqtt", "publish")
+    kern = hass.config_entries.liste[0].runtime_data
+    kern._geraet_aktualisieren({"einstellungen": {"info": {"software": {"version": "DBLG1 10.1.0-abc"}}}}, {})
+    geraet = hass.geraete._suchen({("yourloops", "yourloops_dblg1")})
+    assert geraet is not None and geraet.sw_version == "10.1.0"
 
 
 async def test_entladen_stoppt_zeitplan(hass, netz_attrappe) -> None:
