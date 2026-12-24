@@ -45,6 +45,11 @@ def _iso(t: datetime.datetime) -> str:
     return t.strftime("%Y-%m-%dT%H:%M:%S.") + f"{t.microsecond // 1000:03d}Z"
 
 
+def _schluessel(k: str, e: dict[str, Any]) -> str:
+    """Das DBLG1 beginnt seine Meldungsnummern manchmal neu – bei Alarmen gehört deshalb die Zeit dazu."""
+    return f"{k}|{e['t']}" if e["k"] == "alarm" else k
+
+
 def mischen(
     alt: dict[str, Any],
     neu: dict[str, Any],
@@ -53,9 +58,13 @@ def mischen(
     jetzt: str,
 ) -> dict[str, Any]:
     """Neue Einträge übernehmen. ``zeiten``: vollständig gelieferte Tage [von, bis) – dort fällt Gelöschtes weg."""
-    passend = {k: e for k, e in neu.items() if isinstance(e, dict) and e.get("k") in ARTEN and e.get("t")}
+    passend = {
+        _schluessel(k, e): e for k, e in neu.items() if isinstance(e, dict) and e.get("k") in ARTEN and e.get("t")
+    }
 
     def ersetzt(schluessel: str, e: dict[str, Any]) -> bool:
+        if e.get("k") == "alarm" and "|" not in schluessel:
+            return True  # Fassung 3.2.0: Schlüssel ohne Zeit
         if e.get("k") == "transmitter" or schluessel in passend:
             return False
         return any(von <= str(e["t"]) < bis for von, bis in zeiten)

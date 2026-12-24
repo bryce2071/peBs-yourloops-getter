@@ -4,7 +4,7 @@ from __future__ import annotations
 
 DOMAIN = "yourloops"
 NAME = "YourLoops (DBLG1)"
-VERSION = "3.2.0"
+VERSION = "3.2.1"
 REPO = "https://github.com/bryce2071/peBs-yourloops-getter"
 
 # Werte aus der öffentlichen Konfiguration der Web-App (app.your-loops.com/config.*.js)
@@ -33,7 +33,7 @@ ANMELDEN_BIS_STUNDE = 22
 FENSTER_STUNDEN = 3
 ERSTER_ABRUF_STUNDEN = 48
 MAX_RUECKBLICK_TAGE = 7
-TAGE_FORMAT = 2  # hochzählen, wenn sich die Tagesrechnung ändert → alle Tageswerte werden neu berechnet
+TAGE_FORMAT = 3  # hochzählen, wenn sich die Tagesrechnung ändert → alle Tageswerte werden neu berechnet
 RUECKBLICK_TAGE = 400  # so weit zurück werden Tageswerte nachgeladen (höchstens bis Datenbeginn)
 BLOCK_TAGE = 7  # Tage je Abruf beim Nachladen
 MAX_BLOECKE = 20  # Abrufe je Lauf beim Nachladen (mit 2 s Pause)

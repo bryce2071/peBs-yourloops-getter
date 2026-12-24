@@ -47,11 +47,20 @@ async def test_altes_format_wird_nachgeladen(hass, netz_attrappe) -> None:
 
 
 def test_mischen_ersetzt_nur_gelieferte_tage() -> None:
-    alt = {"a": alarm("2026-12-01T10:00:00.000Z"), "b": alarm("2026-12-02T10:00:00.000Z")}
+    alt = {"a|1": alarm("2026-12-01T10:00:00.000Z"), "b|1": alarm("2026-12-02T10:00:00.000Z")}
     neu = {"c": alarm("2026-12-02T11:00:00.000Z"), "x": {"k": "cbg", "t": "2026-12-02T11:00:00.000Z", "v": 1}}
     erg = archiv.mischen(alt, neu, [["2026-12-01T23:00:00.000Z", "2026-12-02T23:00:00.000Z"]], {}, JETZT)
-    assert set(erg) == {"a", "c"} and set(alt) == {"a", "b"}
-    assert set(archiv.mischen(alt, neu, [], {}, JETZT)) == {"a", "b", "c"}
+    c = "c|2026-12-02T11:00:00.000Z"
+    assert set(erg) == {"a|1", c} and set(alt) == {"a|1", "b|1"}
+    assert set(archiv.mischen(alt, neu, [], {}, JETZT)) == {"a|1", "b|1", c}
+
+
+def test_gleiche_meldungsnummer_zu_anderer_zeit() -> None:
+    """Das DBLG1 beginnt die Nummern neu: beide Meldungen bleiben; Einträge aus 3.2.0 (ohne Zeit) fallen weg."""
+    alt = archiv.mischen({}, {"alarm-alarm5": alarm("2026-10-01T10:00:00.000Z")}, [], {}, JETZT)
+    alt["alarm-alarm9"] = alarm("2026-12-24T09:00:00.000Z")
+    erg = archiv.mischen(alt, {"alarm-alarm5": alarm("2026-12-01T10:00:00.000Z", "51001")}, [], {}, JETZT)
+    assert sorted(e["code"] for e in erg.values()) == ["51001", "51004"]
 
 
 def test_transmitterwechsel() -> None:

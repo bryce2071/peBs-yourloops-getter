@@ -189,7 +189,9 @@
         reservoir: ab((e) => e.k === "reservoir", 1), katheter: ab((e) => e.k === "prime" && e.ziel === "cannula", 1),
         sensor: ab((e) => e.k === "warmup", 3), transmitter: ab((e) => e.k === "transmitter", 0), batterie: ab((e) => e.code === "51001", 12),
       };
-      this._beginn = Date.parse(this._daten.daten_seit || "") || (this._e.length ? this._e[this._e.length - 1].ms : Date.now());
+      // Datenbeginn laut YourLoops, aber nicht vor dem ersten echten Eintrag (davor war das System nicht in Betrieb)
+      const erster = this._e.filter((e) => e.k !== "einstellung").at(-1)?.ms ?? Date.now();
+      this._beginn = Math.max(Date.parse(this._daten.daten_seit || "") || 0, erster);
     }
     _zeitraeume() {
       const d = new Date(), q = Math.floor(d.getMonth() / 3), v = (q + 3) % 4;
@@ -217,8 +219,8 @@
       const z = (this._z = this._grenzen()), tage = Math.max((z.bis - z.von) / TAGMS, 1 / 24);
       const im = (this._im = this._e.filter((e) => e.ms >= z.von && e.ms < z.bis));
       const offen = this._daten.tage_offen;
-      this.$("#info").innerHTML = z.bis - z.von < STD ? `Für diesen Zeitraum gibt es keine Daten (YourLoops liefert ab ${this._dat(this._beginn, false)}).`
-        : `${this._dat(z.von, false)} bis ${this._dat(z.bis - 1, false)}, ${zahl(tage)} Tage.` + (z.luecke ? ` <b>Der Zeitraum ist nicht vollständig</b>, YourLoops liefert erst ab ${this._dat(this._beginn, false)} Daten.` : "") + (offen ? ` Ältere Tage werden noch nachgeladen (${offen} offen).` : "");
+      this.$("#info").innerHTML = z.bis - z.von < STD ? `Für diesen Zeitraum gibt es keine Daten (Einträge gibt es ab ${this._dat(this._beginn, false)}).`
+        : `${this._dat(z.von, false)} bis ${this._dat(z.bis - 1, false)}, ${zahl(tage)} Tage.` + (z.luecke ? ` <b>Der Zeitraum ist nicht vollständig</b>, Einträge gibt es erst ab ${this._dat(this._beginn, false)}.` : "") + (offen ? ` Ältere Tage werden noch nachgeladen (${offen} offen).` : "");
       this.$("#ver").textContent = `Version ${this._daten.version} · ${this._e.length} Einträge · letzte Daten ${this._daten.letzte_daten ? this._dat(Date.parse(this._daten.letzte_daten)) : "–"}`;
       this._wechsel(z); this._kennzahlen(im, z, tage); this._diagramme(im, z, tage); this._tabelle();
     }
@@ -226,7 +228,7 @@
     _wechsel(z) {
       const k = (icon, name, liste, zusatz, einh = "Wechsel") => {
         const l = liste[liste.length - 1], s = this._abstaende(liste, z);
-        return `<div class="karte k"><div class="n"><ha-icon icon="${icon}"></ha-icon>${name}</div><div class="w">${l ? (l.geschaetzt ? "ca. " : "") + this._dat(l.ms, false) : "–"}</div><div class="z">${l ? (l.geschaetzt ? this._vor(l.ms) : `${this._dat(l.ms).slice(11)} Uhr, ${this._vor(l.ms)}`) : "noch keine Daten"}<br>${s.n} ${einh} im Zeitraum${s.mittel ? `<br><b>im Schnitt alle ${zahl(s.mittel, 1)} Tage</b>` : ""}${zusatz ? "<br>" + zusatz : ""}</div></div>`;
+        return `<div class="karte k"><div class="n"><ha-icon icon="${icon}"></ha-icon>${name}</div><div class="w">${l ? (l.geschaetzt ? "ca. " : "") + this._dat(l.ms, false) : "–"}</div><div class="z">${l ? (l.geschaetzt ? this._vor(l.ms) : `${this._dat(l.ms).slice(11)} Uhr, ${this._vor(l.ms)}`) : "noch keine Daten"}<br>${s.n} ${s.n === 1 ? einh.replace("Meldungen", "Meldung") : einh} im Zeitraum${s.mittel ? `<br><b>im Schnitt alle ${zahl(s.mittel, 1)} Tage</b>` : ""}${zusatz ? "<br>" + zusatz : ""}</div></div>`;
       };
       const t = this._w.transmitter[this._w.transmitter.length - 1];
       const ende = Date.parse(this._hass.states["sensor.yourloops_transmitter_ende"]?.state || t?.ende || "");
@@ -307,7 +309,7 @@
       this.$("#dia").innerHTML = karte("Alarme und Warnungen", je, REIHEN, this._saeulen(zeit(al, REIHEN, idx), REIHEN, { name: "Alarme " + je }), !al.length)
         + karte("Nach Uhrzeit", "Anzahl je Stunde des Tages", REIHEN, this._saeulen(std, REIHEN, { name: "Alarme nach Uhrzeit" }), !al.length)
         + karte("Häufigste Meldungen", "Anzahl im Zeitraum", REIHEN, this._balken(hf), !al.length)
-        + karte("Nach Wochentag", "Anzahl im Zeitraum", REIHEN, this._saeulen(wt, REIHEN, { name: "Alarme nach Wochentag" }), !al.length)
+        + karte("Nach Wochentag", "Anzahl im Zeitraum", REIHEN, this._saeulen(wt, REIHEN, { name: "Alarme nach Wochentag", marken: 7 }), !al.length)
         + karte("Notfall-KH bei Unterzucker", `Einträge ${je}`, KH, this._saeulen(zeit(kh, KH, (e) => (e.empf ? 0 : 1)), KH, { name: "Notfall-KH " + je }), !kh.length)
         + karte("Reservoir: Tage bis zum Wechsel", `gestrichelt: Schnitt ${zahl(rs.mittel, 1)} Tage`, [], rsvg, !rs.a.length)
         + karte("Dexcom-Sensor: Tage bis zum Wechsel", `gestrichelt: Schnitt ${zahl(ss.mittel, 1)} Tage`, [], ssvg, !ss.a.length);
