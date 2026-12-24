@@ -1,0 +1,335 @@
+/* peBs YourLoops Meldungen – Liste, Auswertung und Diagramme aus yourloops.meldungen
+ * type: custom:pebs-yourloops-meldungen-karte
+ */
+(() => {
+  const TAG = "pebs-yourloops-meldungen-karte";
+  if (customElements.get(TAG)) return;
+  const STD = 3600e3, TAGMS = 24 * STD;
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const zahl = (v, n = 0) => (v == null || !isFinite(v) ? "–" : v.toLocaleString("de-DE", { minimumFractionDigits: n, maximumFractionDigits: n }));
+  const WT = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+  const GRUPPEN = {
+    hypo: ["Unterzucker", "mdi:arrow-down-bold-circle-outline"],
+    hyper: ["Hoher Zucker", "mdi:arrow-up-bold-circle-outline"],
+    geraet: ["Gerät", "mdi:alert-circle-outline"],
+    wechsel: ["Wechsel", "mdi:swap-horizontal-circle-outline"],
+    kh: ["Notfall-KH", "mdi:candy-outline"],
+    modus: ["Modus", "mdi:tune-variant"],
+    einstellung: ["Einstellung", "mdi:cog-outline"],
+    sonst: ["Sonstiges", "mdi:dots-horizontal-circle-outline"],
+  };
+  const REIHEN = [["hypo", "Unterzucker", "--s1"], ["hyper", "Hoher Zucker", "--s2"], ["geraet", "Gerät", "--s3"]];
+  const MODI = { zen: "Zen-Modus", vertraulich: "Vertraulicher Modus", nacht: "Nachtmodus", energiesparen: "Energiesparmodus", gleich_essen: "Gleich essen" };
+  const STUFE = { low: "niedrig", medium: "mittel", high: "hoch" };
+
+  const CSS = `
+  :host{display:block;--s1:#257de0;--s2:#f47230;--s3:#00b894;--rand:var(--divider-color,#ddd);--t2:var(--secondary-text-color,#666);--fl:var(--ha-card-background,var(--card-background-color,#fff));
+    color:var(--primary-text-color);-webkit-user-select:text;user-select:text}
+  :host([dunkel]){--s1:#338ced;--s2:#e76624;--s3:#00a888}
+  *{box-sizing:border-box}
+  .alles{max-width:1500px;margin:0 auto;padding:12px;display:grid;gap:14px;overflow-anchor:none}
+  .kopf{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  h1{font-size:1.35rem;font-weight:500;margin:0;flex:1 1 220px} h2{font-size:1.05rem;font-weight:500;margin:0 0 8px}
+  h3{font-size:.95rem;font-weight:500;margin:0 0 2px} .unter{color:var(--t2);font-size:.8rem;margin:0 0 6px}
+  button{font:inherit;color:inherit;cursor:pointer;background:none;border:1px solid var(--rand);border-radius:18px;padding:6px 12px;min-height:36px}
+  button[aria-pressed=true]{background:var(--primary-color);border-color:var(--primary-color);color:var(--text-primary-color,#fff)}
+  button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .rund{border-radius:50%;width:40px;height:40px;padding:0;display:grid;place-items:center}
+  .laedt ha-icon{animation:dreh 1s linear infinite}@keyframes dreh{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.laedt ha-icon{animation-duration:3s}}
+  .karte{background:var(--fl);border:1px solid var(--rand);border-radius:var(--ha-card-border-radius,12px);padding:14px;min-width:0}
+  .raster{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+  .dia{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+  .k .n{color:var(--t2);font-size:.85rem;display:flex;gap:6px;align-items:center}.k .w{font-size:1.5rem;font-weight:500;line-height:1.3}
+  .k .z{font-size:.85rem;color:var(--t2);line-height:1.45}
+  ul{margin:0;padding-left:20px;line-height:1.6}
+  svg{display:block;width:100%;height:auto;overflow:visible} svg text{fill:var(--t2);font-size:11px;font-family:inherit} svg text.wert{fill:var(--primary-text-color)}
+  .gitter{stroke:var(--rand);stroke-width:1}.mittel{stroke:var(--primary-text-color);stroke-width:1.5;stroke-dasharray:5 4}
+  .treff{fill:transparent}.treff:hover,.treff.an{fill:var(--primary-text-color);fill-opacity:.07}
+  .leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.8rem;color:var(--t2);margin-bottom:4px}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+  .tip{position:fixed;z-index:9;background:var(--fl);border:1px solid var(--rand);border-radius:8px;padding:7px 10px;font-size:.85rem;line-height:1.4;box-shadow:0 3px 12px rgba(0,0,0,.3);pointer-events:none;max-width:260px}
+  .such{position:relative;flex:1 1 220px}.such input{width:100%;font:inherit;color:inherit;background:transparent;border:1px solid var(--rand);border-radius:18px;padding:8px 40px 8px 14px;min-height:40px}
+  .such button{position:absolute;right:2px;top:2px;border:0;width:36px;height:36px;padding:0;min-height:0}
+  .werk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+  .liste{min-height:85vh}.ansicht{min-height:85vh;display:grid;gap:14px;align-content:start}[hidden]{display:none!important}.reiter{display:flex;gap:6px}.reiter button{border-radius:10px;min-height:42px;padding:6px 16px}
+  table{width:100%;color:inherit;border-collapse:collapse;font-size:.92rem}th{text-align:left;padding:0;border-bottom:1px solid var(--rand)}
+  th button{border:0;border-radius:4px;padding:6px 8px;font-weight:500;width:100%;text-align:left}
+  td{padding:8px;border-bottom:1px solid var(--rand);vertical-align:top;overflow-wrap:anywhere}td.zt{white-space:nowrap;font-variant-numeric:tabular-nums}
+  td .det{color:var(--t2);font-size:.85rem}.art{display:inline-flex;gap:5px;align-items:center;white-space:nowrap}.art ha-icon,.k ha-icon{--mdc-icon-size:18px;color:var(--t2)}
+  details summary{cursor:pointer;padding:4px 0}.hin{color:var(--t2);font-size:.88rem}.fehler{border-color:var(--error-color,#c00)}
+  @media (max-width:600px){.alles{padding:8px}.raster{grid-template-columns:repeat(2,minmax(0,1fr))}.k .w{font-size:1.2rem}.karte{padding:10px}
+    th,td{padding-left:2px;padding-right:2px}td.zt{width:104px}.reiter button{flex:1 1 0}th.ar,td.ar{display:none}}
+  @media (min-width:601px){.nurklein{display:none}}`;
+
+  class Karte extends HTMLElement {
+    constructor() {
+      super();
+      this.attachShadow({ mode: "open" });
+      this._zeitraum = "90"; this._gruppe = "alle"; this._ansicht = "ueber"; this._suche = ""; this._sort = ["t", -1]; this._anzahl = 50;
+    }
+    setConfig(c) { this._config = c || {}; if (c?.zeitraum) this._zeitraum = String(c.zeitraum); }
+    get _breite() { return Math.max(300, Math.min(460, (this.clientWidth || 460) - 40)); }
+    static getStubConfig() { return {}; }
+    getCardSize() { return 20; }
+    set hass(h) {
+      this._hass = h;
+      this.toggleAttribute("dunkel", !!h.themes?.darkMode);
+      const stand = h.states["sensor.yourloops_letzte_daten"]?.state;
+      if (!this._gebaut) { this._bauen(); this._stand = stand; this._laden(); }
+      else if (stand !== this._stand && !["unavailable", "unknown", undefined].includes(stand)) { this._stand = stand; this._laden(); }
+    }
+    $(s) { return this.shadowRoot.querySelector(s); }
+
+    _bauen() {
+      this._gebaut = true;
+      this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="alles">
+        <div class="kopf"><h1>Meldungen und Wechsel</h1><div class="chips" id="zr" role="group" aria-label="Zeitraum"></div>
+          <button class="rund" id="neu" title="Aktualisieren" aria-label="Aktualisieren"><ha-icon icon="mdi:refresh"></ha-icon></button></div>
+        <div class="reiter" id="rt" role="group" aria-label="Ansicht"></div>
+        <div id="info" class="hin">Daten werden geladen …</div>
+        <div class="ansicht" data-a="ueber"><section><h2>Zuletzt gewechselt</h2><div class="raster" id="wechsel"></div></section>
+        <section><h2>Zusammenfassung</h2><div class="raster" id="kenn"></div><div class="karte" id="text" style="margin-top:10px"></div></section></div>
+        <section class="ansicht" data-a="dia" hidden><div class="dia" id="dia"></div></section>
+        <section class="karte liste" data-a="liste" hidden><div class="werk"><div class="such"><input id="such" type="text" placeholder="Suchen, z. B. Verschluss oder 51001" aria-label="Meldungen durchsuchen"><button id="weg" hidden aria-label="Suche löschen">✕</button></div></div>
+          <div class="chips" id="gr" role="group" aria-label="Art" style="margin-bottom:8px"></div><div class="hin" id="treffer"></div>
+          <table><thead><tr><th><button data-s="t"></button></th><th class="ar"><button data-s="g"></button></th><th><button data-s="titel"></button></th></tr></thead><tbody id="zeilen"></tbody></table>
+          <div style="text-align:center;padding:12px"><button id="mehr" hidden>Mehr anzeigen</button></div></section>
+        <details class="karte"><summary>Erklärung: Was zählt hier wie?</summary><ul class="hin">
+          <li><b>Zeitraum:</b> Die Auswahl oben gilt für Zusammenfassung, Diagramme und Liste. „Zuletzt gewechselt“ zeigt immer den neuesten Stand, die Durchschnitte darin gelten für den Zeitraum.</li>
+          <li><b>Durchschnitt beim Wechsel:</b> mittlerer Abstand zwischen zwei Wechseln. Mehrere Einträge innerhalb einer Stunde zählen als ein Wechsel, beim Sensor innerhalb von drei Stunden.</li>
+          <li><b>Pumpenbatterie:</b> YourLoops meldet nur „Pumpenbatterie leer“, nicht den Wechsel und nicht den Ladestand.</li>
+          <li><b>Transmitter:</b> YourLoops nennt Kennung und Ablaufdatum. Der erste bekannte Start ist daraus zurückgerechnet, spätere Wechsel werden erkannt.</li>
+          <li><b>KH-Empfehlungen:</b> gezählt werden Empfehlungen, die am DBLG1 bestätigt wurden (auch mit geänderter Menge). Ignorierte Empfehlungen überträgt YourLoops nicht.</li>
+          <li><b>Nicht enthalten:</b> reine Hinweise am Gerät wie 20101 „Mahlzeiten-Bolus empfohlen“ oder 10004 „Sensor läuft bald ab“. YourLoops überträgt sie nicht.</li>
+          <li>Nur zur Übersicht, keine Grundlage für Therapieentscheidungen.</li></ul><div class="hin" id="ver"></div></details>
+        </div><div class="tip" hidden></div>`;
+      const w = this.shadowRoot;
+      this._chips("#zr", this._zeitraeume(), () => this._zeitraum, (v) => { this._zeitraum = v; this._anzahl = 50; this._alles(); });
+      this._chips("#rt", [["ueber", "Übersicht"], ["dia", "Diagramme"], ["liste", "Liste"]], () => this._ansicht, (v) => { this._ansicht = v; this._tipWeg(); w.querySelectorAll("[data-a]").forEach((x) => (x.hidden = x.dataset.a !== v)); });
+      this._chips("#gr", [["alle", "Alle"], ...Object.entries(GRUPPEN).map(([k, v]) => [k, v[0]])], () => this._gruppe, (v) => { this._gruppe = v; this._anzahl = 50; this._tabelle(); });
+      this.$("#neu").onclick = () => this._laden();
+      const such = this.$("#such"), weg = this.$("#weg");
+      such.oninput = () => { this._suche = such.value.trim().toLowerCase(); weg.hidden = !such.value; this._anzahl = 50; this._tabelle(); };
+      weg.onclick = () => { such.value = ""; such.oninput(); such.focus(); };
+      this.$("#mehr").onclick = () => { this._anzahl += 100; this._tabelle(); };
+      w.querySelectorAll("th button").forEach((b) => (b.onclick = () => {
+        const s = b.dataset.s; this._sort = this._sort[0] === s ? [s, -this._sort[1]] : [s, s === "t" ? -1 : 1]; this._tabelle();
+      }));
+      const zeig = (e) => this._tip(e);
+      this.$("#dia").addEventListener("pointermove", zeig); this.$("#dia").addEventListener("pointerdown", zeig);
+      this.$("#dia").addEventListener("pointerleave", () => this._tipWeg());
+      window.addEventListener("scroll", () => this._tipWeg(), { passive: true, capture: true });
+    }
+    _chips(sel, werte, akt, setzen) {
+      const el = this.$(sel);
+      el.innerHTML = werte.map(([k, n]) => `<button data-v="${k}" aria-pressed="${akt() === k}">${esc(n)}</button>`).join("");
+      el.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; setzen(b.dataset.v); el.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x.dataset.v === akt())); };
+    }
+    _tip(e) {
+      const t = e.composedPath()[0], tip = this.$(".tip");
+      this.shadowRoot.querySelectorAll(".treff.an").forEach((x) => x.classList.remove("an"));
+      if (!t?.dataset?.tip) return this._tipWeg();
+      t.classList.add("an"); tip.innerHTML = t.dataset.tip; tip.hidden = false;
+      const b = tip.getBoundingClientRect();
+      tip.style.left = Math.max(6, Math.min(innerWidth - b.width - 6, e.clientX - b.width / 2)) + "px";
+      tip.style.top = Math.max(6, e.clientY - b.height - 16) + "px";
+    }
+    _tipWeg() { const t = this.$(".tip"); if (t) t.hidden = true; }
+
+    // ---------------------------------------------------------------- Daten
+    async _laden() {
+      if (this._laeuft) return;
+      this._laeuft = true; const knopf = this.$("#neu"); knopf.classList.add("laedt");
+      try {
+        const [r] = await Promise.all([
+          this._hass.callWS({ type: "call_service", domain: "yourloops", service: "meldungen", service_data: {}, return_response: true }),
+          new Promise((ok) => setTimeout(ok, 600)),
+        ]);
+        this._daten = r.response; this._aufbereiten(); this.$("#info").classList.remove("karte", "fehler"); this._alles();
+      } catch (err) {
+        const i = this.$("#info"); i.classList.add("karte", "fehler");
+        i.textContent = "Die Meldungen konnten nicht geladen werden: " + (err?.message || err) + (this._e ? " – angezeigt wird der letzte Stand." : "");
+      } finally { this._laeuft = false; knopf.classList.remove("laedt"); }
+    }
+    _lokal(ms) {
+      this._fmt ??= new Intl.DateTimeFormat("en-CA", { timeZone: this._daten.zone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+      const p = Object.fromEntries(this._fmt.formatToParts(ms).map((x) => [x.type, +x.value]));
+      const tag = Math.round(Date.UTC(p.year, p.month - 1, p.day) / TAGMS);
+      return { ...p, tag, wt: (tag + 3) % 7 };
+    }
+    _dat(ms, zeit = true) { const l = this._lokal(ms), z = (n) => String(n).padStart(2, "0"); return `${z(l.day)}.${z(l.month)}.${l.year}` + (zeit ? ` ${z(l.hour)}:${z(l.minute)}` : ""); }
+    _tagDat(tag) { const d = new Date(tag * TAGMS); return `${String(d.getUTCDate()).padStart(2, "0")}.${String(d.getUTCMonth() + 1).padStart(2, "0")}.`; }
+    _aufbereiten() {
+      const codes = this._daten.codes || {};
+      this._e = this._daten.eintraege.map((e) => {
+        const ms = Date.parse(e.t), x = { ...e, ms, l: this._lokal(ms), g: "sonst", titel: "", det: "" };
+        if (e.k === "alarm") {
+          const c = codes[e.code];
+          x.g = e.typ === "Hypoglycemia" ? "hypo" : e.typ === "Hyperglycemia" ? "hyper" : "geraet";
+          x.titel = c?.titel || e.text;
+          x.det = [c?.text, `${e.stufe === "alarm" ? "Alarm" : e.stufe === "alert" ? "Warnung" : "Meldung"} ${e.code}`, e.quittiert === "acknowledged" ? "bestätigt" : "nicht bestätigt"].filter(Boolean).join(" · ");
+        } else if (e.k === "reservoir") { x.g = "wechsel"; x.titel = "Reservoir gewechselt"; }
+        else if (e.k === "prime") { x.g = "wechsel"; x.titel = e.ziel === "cannula" ? "Katheter gewechselt" : "Schlauch befüllt"; x.det = e.vol != null ? `${zahl(e.vol, 1)} IE befüllt` : ""; }
+        else if (e.k === "warmup") { x.g = "wechsel"; x.titel = "Sensor gestartet"; x.det = e.modell ? "Dexcom " + e.modell : ""; }
+        else if (e.k === "transmitter") { x.g = "wechsel"; x.titel = "Transmitter gewechselt"; x.det = `${e.kennung || ""}${e.geschaetzt ? " · Zeitpunkt geschätzt" : ""}`; }
+        else if (e.k === "kh_extra") {
+          x.g = "kh"; x.empf = e.art === "auto" || e.art === "hybrid"; x.titel = `${zahl(e.kh)} g Notfall-KH`;
+          x.det = e.art === "auto" ? "vom System empfohlen und bestätigt" : e.art === "hybrid" ? `vom System empfohlen${e.empf != null ? `: ${zahl(e.empf)} g` : ""}, Menge geändert` : "selbst eingetragen";
+        } else if (e.k === "modus") { x.g = "modus"; x.titel = MODI[e.art] || e.art; const m = e.ende ? Math.round((Date.parse(e.ende) - ms) / 6e4) : null; x.det = m == null ? "" : m < 1 ? "unter 1 Minute" : m < 90 ? `${m} Minuten` : `${zahl(m / 60, 1)} Stunden`; }
+        else if (e.k === "einstellung") { x.g = "einstellung"; x.titel = `${e.name}: ${e.alt} → ${e.neu}${e.einheit ? " " + e.einheit : ""}`; }
+        else if (e.k === "aktivitaet") { x.titel = "Sport angekündigt"; x.det = [STUFE[e.stufe], e.min ? `${e.min} Minuten` : ""].filter(Boolean).join(" · "); }
+        else if (e.k === "bz") { x.titel = `Blutzucker gemessen: ${e.wert} mg/dL`; }
+        else if (e.k === "spuelung") { x.titel = "Schlauch gespült"; x.det = e.vol != null ? `${zahl(e.vol, 1)} IE` : ""; }
+        x.text = `${this._dat(ms)} ${GRUPPEN[x.g][0]} ${x.titel} ${x.det} ${e.code || ""}`.toLowerCase();
+        return x;
+      });
+      const ab = (f, h) => { const a = []; [...this._e].reverse().filter(f).forEach((e) => { if (!a.length || e.ms - a[a.length - 1].ms > h * STD) a.push(e); }); return a; };
+      this._w = {
+        reservoir: ab((e) => e.k === "reservoir", 1), katheter: ab((e) => e.k === "prime" && e.ziel === "cannula", 1),
+        sensor: ab((e) => e.k === "warmup", 3), transmitter: ab((e) => e.k === "transmitter", 0), batterie: ab((e) => e.code === "51001", 12),
+      };
+      this._beginn = Date.parse(this._daten.daten_seit || "") || (this._e.length ? this._e[this._e.length - 1].ms : Date.now());
+    }
+    _zeitraeume() {
+      const d = new Date(), q = Math.floor(d.getMonth() / 3), v = (q + 3) % 4;
+      return [["30", "30 Tage"], ["90", "90 Tage"], ["q0", `Q${q + 1} (laufend)`], ["q1", `Q${v + 1}${q ? "" : " " + (d.getFullYear() - 1)} (letztes)`], ["alle", "Alles"]];
+    }
+    _grenzen() {
+      const j = Date.now(), d = new Date(), q = new Date(d.getFullYear(), Math.floor(d.getMonth() / 3) * 3, 1);
+      const z = this._zeitraum;
+      let von = 0, bis = j;
+      if (z === "q0") von = +q;
+      else if (z === "q1") { von = +new Date(q.getFullYear(), q.getMonth() - 3, 1); bis = +q; }
+      else if (z !== "alle") von = j - Number(z) * TAGMS;
+      const soll = von; von = Math.max(von, this._beginn);
+      return { von, bis: Math.max(bis, von), luecke: z !== "alle" && this._beginn - soll > TAGMS };
+    }
+    _abstaende(liste, z) {
+      const a = [];
+      for (let i = 1; i < liste.length; i++) if (liste[i].ms >= z.von && liste[i].ms < z.bis) a.push({ e: liste[i], tage: (liste[i].ms - liste[i - 1].ms) / TAGMS });
+      return { n: liste.filter((e) => e.ms >= z.von && e.ms < z.bis).length, a, mittel: a.length ? a.reduce((s, x) => s + x.tage, 0) / a.length : null };
+    }
+
+    // ---------------------------------------------------------------- Anzeige
+    _alles() {
+      if (!this._e) return;
+      const z = (this._z = this._grenzen()), tage = Math.max((z.bis - z.von) / TAGMS, 1 / 24);
+      const im = (this._im = this._e.filter((e) => e.ms >= z.von && e.ms < z.bis));
+      const offen = this._daten.tage_offen;
+      this.$("#info").innerHTML = z.bis - z.von < STD ? `Für diesen Zeitraum gibt es keine Daten (YourLoops liefert ab ${this._dat(this._beginn, false)}).`
+        : `${this._dat(z.von, false)} bis ${this._dat(z.bis - 1, false)}, ${zahl(tage)} Tage.` + (z.luecke ? ` <b>Der Zeitraum ist nicht vollständig</b>, YourLoops liefert erst ab ${this._dat(this._beginn, false)} Daten.` : "") + (offen ? ` Ältere Tage werden noch nachgeladen (${offen} offen).` : "");
+      this.$("#ver").textContent = `Version ${this._daten.version} · ${this._e.length} Einträge · letzte Daten ${this._daten.letzte_daten ? this._dat(Date.parse(this._daten.letzte_daten)) : "–"}`;
+      this._wechsel(z); this._kennzahlen(im, z, tage); this._diagramme(im, z, tage); this._tabelle();
+    }
+    _vor(ms) { const h = (Date.now() - ms) / STD; return h < 1 ? "gerade eben" : h < 48 ? `vor ${Math.round(h)} Std.` : `vor ${Math.floor(h / 24)} Tagen`; }
+    _wechsel(z) {
+      const k = (icon, name, liste, zusatz, einh = "Wechsel") => {
+        const l = liste[liste.length - 1], s = this._abstaende(liste, z);
+        return `<div class="karte k"><div class="n"><ha-icon icon="${icon}"></ha-icon>${name}</div><div class="w">${l ? (l.geschaetzt ? "ca. " : "") + this._dat(l.ms, false) : "–"}</div><div class="z">${l ? (l.geschaetzt ? this._vor(l.ms) : `${this._dat(l.ms).slice(11)} Uhr, ${this._vor(l.ms)}`) : "noch keine Daten"}<br>${s.n} ${einh} im Zeitraum${s.mittel ? `<br><b>im Schnitt alle ${zahl(s.mittel, 1)} Tage</b>` : ""}${zusatz ? "<br>" + zusatz : ""}</div></div>`;
+      };
+      const t = this._w.transmitter[this._w.transmitter.length - 1];
+      const ende = Date.parse(this._hass.states["sensor.yourloops_transmitter_ende"]?.state || t?.ende || "");
+      this.$("#wechsel").innerHTML = k("mdi:cup-water", "Reservoir", this._w.reservoir) + k("mdi:needle", "Katheter", this._w.katheter) + k("mdi:access-point", "Dexcom-Sensor", this._w.sensor)
+        + k("mdi:radio-tower", "Transmitter", this._w.transmitter, [t?.kennung ? esc(t.kennung) : "", ende ? "läuft bis " + this._dat(ende, false) : ""].filter(Boolean).join(", "))
+        + k("mdi:battery-alert-variant-outline", "Pumpenbatterie leer gemeldet", this._w.batterie, "Wechsel selbst wird nicht gemeldet", "Meldungen");
+    }
+    _kennzahlen(im, z, tage) {
+      const g = (n) => im.filter((e) => e.g === n), alarme = im.filter((e) => e.k === "alarm"), kh = g("kh"), empf = kh.filter((e) => e.empf);
+      const code = (c) => alarme.filter((e) => e.code === c).length, sum = (a) => a.reduce((s, e) => s + e.kh, 0);
+      const k = (n, w, t) => `<div class="karte k"><div class="n">${n}</div><div class="w">${w}</div><div class="z">${t}</div></div>`;
+      const mitTag = new Set(alarme.map((e) => e.l.tag)), ersterT = this._lokal(z.von).tag, letzterT = this._lokal(z.bis - 1).tag;
+      let frei = 0, serie = 0, max = 0; for (let t = ersterT; t <= letzterT; t++) { if (mitTag.has(t)) serie = 0; else { frei++; max = Math.max(max, ++serie); } }
+      const nacht = g("hypo").filter((e) => e.l.hour < 6).length;
+      this.$("#kenn").innerHTML = k("Alarme und Warnungen", alarme.length, `${zahl(alarme.length / tage, 1)} pro Tag`)
+        + k("Unterzucker", g("hypo").length, `davon ${code("12000") + code("24000")} „akut“ oder „lange niedrig“, ${nacht} zwischen 0 und 6 Uhr`)
+        + k("Hoher Zucker", g("hyper").length, `${code("20102")}× rascher Anstieg, ${code("15000")}× lange sehr hoch`)
+        + k("Gerätemeldungen", g("geraet").length, `${code("51004")}× Verschluss, ${code("51002")}× Reservoir leer, ${code("51001")}× Batterie leer`)
+        + k("KH bei Unterzucker empfohlen", empf.length, `${zahl(sum(empf))} g bestätigt, ${empf.filter((e) => e.art === "hybrid").length}× Menge geändert${empf.length ? `, Ø ${zahl(sum(empf) / empf.length)} g` : ""}`)
+        + k("KH selbst eingetragen", kh.length - empf.length, `${zahl(sum(kh) - sum(empf))} g ohne Empfehlung`)
+        + k("Tage ohne Meldung", frei, `längste Serie: ${max} ${max === 1 ? "Tag" : "Tage"}`);
+      const s = [], meist = (a, f, n) => { const c = Array(n).fill(0); a.forEach((e) => c[f(e)]++); const m = Math.max(...c); return m > 1 ? [c.indexOf(m), m] : null; };
+      const r = this._abstaende(this._w.reservoir, z), se = this._abstaende(this._w.sensor, z);
+      if (r.mittel) s.push(`Das Reservoir wurde <b>${r.n}-mal</b> gewechselt, im Schnitt <b>alle ${zahl(r.mittel, 1)} Tage</b> (kürzester Abstand ${zahl(Math.min(...r.a.map((x) => x.tage)), 1)}, längster ${zahl(Math.max(...r.a.map((x) => x.tage)), 1)} Tage).`);
+      if (se.n) { const kurz = se.a.filter((x) => x.tage < 9.5).length; s.push(`<b>${se.n} Dexcom-Sensoren</b> wurden gestartet${se.mittel ? `, im Schnitt alle ${zahl(se.mittel, 1)} Tage` : ""}${kurz ? `. Bei ${kurz} ${kurz === 1 ? "Wechsel" : "Wechseln"} lief der vorige Sensor weniger als 9,5 Tage` : ""}.`); }
+      if (empf.length) s.push(`Das System hat bei Unterzucker <b>${empf.length}-mal KH empfohlen</b>, das ist etwa alle ${zahl(tage / empf.length, 1)} Tage.`);
+      const hh = meist(g("hypo"), (e) => Math.floor(e.l.hour / 3), 8); if (hh) s.push(`Unterzucker-Meldungen kamen am häufigsten zwischen ${hh[0] * 3} und ${hh[0] * 3 + 3} Uhr (${hh[1]}×).`);
+      const yh = meist(g("hyper"), (e) => Math.floor(e.l.hour / 3), 8); if (yh) s.push(`Meldungen zu hohem Zucker kamen am häufigsten zwischen ${yh[0] * 3} und ${yh[0] * 3 + 3} Uhr (${yh[1]}×).`);
+      const lang = z.bis - z.von, vv = z.von - lang;
+      if (vv >= this._beginn) { const v = this._e.filter((e) => e.k === "alarm" && e.ms >= vv && e.ms < z.von).length, d = alarme.length - v; s.push(`Gegenüber den ${zahl(tage)} Tagen davor: ${d === 0 ? "gleich viele Alarme und Warnungen" : `${Math.abs(d)} ${d > 0 ? "mehr" : "weniger"} Alarme und Warnungen (${v} → ${alarme.length})`}.`); }
+      this.$("#text").innerHTML = s.length ? `<ul>${s.map((x) => `<li>${x}</li>`).join("")}</ul>` : `<span class="hin">Für diesen Zeitraum gibt es nichts zusammenzufassen.</span>`;
+    }
+
+    // ---------------------------------------------------------------- Diagramme
+    _saeulen(gruppen, reihen, o = {}) {
+      const B = this._breite, H = 200, L = 30, U = 22, O = 12, bw = (B - L) / gruppen.length, dicke = Math.min(28, Math.max(2, bw - 2));
+      const max = Math.max(1, o.linie || 0, ...gruppen.map((g) => g.w.reduce((a, b) => a + b, 0)));
+      const roh = max / 4, p10 = 10 ** Math.floor(Math.log10(roh)), schritt = Math.max(o.min || 1, [1, 2, 5, 10].find((x) => x * p10 >= roh) * p10), top = Math.ceil(max / schritt - 1e-9) * schritt;
+      const y = (v) => O + (H - O - U) * (1 - v / top);
+      let s = "";
+      for (let v = 0; v <= top + 1e-9; v += schritt) s += `<line class="gitter" x1="${L}" x2="${B}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 5}" y="${y(v) + 4}" text-anchor="end">${zahl(v, schritt < 1 ? 1 : 0)}</text>`;
+      const jede = Math.ceil(gruppen.length / (o.marken || (B < 420 ? 6 : 8)));
+      gruppen.forEach((g, i) => {
+        const x = L + i * bw + (bw - dicke) / 2; let u = 0; const oben = g.w.reduce((m, v, j) => (v > 0 ? j : m), -1);
+        g.w.forEach((v, j) => {
+          if (!v) return;
+          const y1 = y(u + v), y0 = y(u) - (u ? 2 : 0), h = Math.max(1, y0 - y1), r = j === oben ? Math.min(4, dicke / 2, h) : 0; u += v;
+          s += `<path fill="var(${reihen[j][2]})" d="M${x} ${y1 + h}V${y1 + r}q0 ${-r} ${r} ${-r}H${x + dicke - r}q${r} 0 ${r} ${r}V${y1 + h}z"/>`;
+        });
+        if (i % jede === 0) s += `<text x="${L + i * bw + bw / 2}" y="${H - 6}" text-anchor="middle">${esc(g.n)}</text>`;
+      });
+      if (o.linie) s += `<line class="mittel" x1="${L}" x2="${B}" y1="${y(o.linie)}" y2="${y(o.linie)}"/>`;
+      gruppen.forEach((g, i) => { const tip = `<b>${esc(g.lang || g.n)}</b><br>` + (g.tip || reihen.map((r, j) => `${esc(r[1])}: ${zahl(g.w[j])}`).join("<br>")); s += `<rect class="treff" x="${L + i * bw}" y="${O}" width="${bw}" height="${H - O - U}" data-tip="${esc(tip)}"/>`; });
+      return `<svg viewBox="0 0 ${B} ${H}" role="img" aria-label="${esc(o.name || "")}">${s}</svg>`;
+    }
+    _balken(werte) {
+      const Z = 26, B = this._breite, L = 165, max = Math.max(1, ...werte.map((w) => w[1]));
+      return `<svg viewBox="0 0 ${B} ${werte.length * Z}" role="img" aria-label="Häufigste Meldungen">` + werte.map(([n, v, tip, farbe], i) => {
+        const b = Math.max(4, ((B - L - 34) * v) / max), y = i * Z + 5;
+        return `<text x="${L - 8}" y="${y + 12}" text-anchor="end">${esc(n)}</text><path fill="var(${farbe})" d="M${L} ${y}h${b - 4}q4 0 4 4v8q0 4 -4 4h${-(b - 4)}z"/><text class="wert" x="${L + b + 6}" y="${y + 12}">${v}</text><rect class="treff" x="0" y="${i * Z}" width="${B}" height="${Z}" data-tip="${esc(tip)}"/>`;
+      }).join("") + "</svg>";
+    }
+    _diagramme(im, z, tage) {
+      const leg = (r) => (r.length < 2 ? "" : `<div class="leg">${r.map((x) => `<span><i style="background:var(${x[2]})"></i>${x[1]}</span>`).join("")}</div>`);
+      const karte = (t, u, r, svg, leer) => `<div class="karte"><h3>${t}</h3><p class="unter">${u}</p>${leer ? '<span class="hin">Keine Einträge im Zeitraum.</span>' : leg(r) + svg}</div>`;
+      const al = im.filter((e) => e.k === "alarm"), kh = im.filter((e) => e.g === "kh");
+      const t0 = this._lokal(z.von).tag, t1 = this._lokal(z.bis - 1).tag, woche = tage > 35, start = woche ? t0 - ((t0 + 3) % 7) : t0, br = woche ? 7 : 1;
+      const zeit = (liste, reihen, f) => { const g = []; for (let t = start; t <= t1; t += br) g.push({ n: this._tagDat(t), lang: woche ? `Woche ${this._tagDat(t)}–${this._tagDat(t + 6)}` : this._tagDat(t), w: reihen.map(() => 0) }); liste.forEach((e) => { const i = g[Math.floor((e.l.tag - start) / br)], j = f(e); if (i && j >= 0) i.w[j]++; }); return g; };
+      const idx = (e) => REIHEN.findIndex((r) => r[0] === e.g);
+      const std = [...Array(24)].map((_, h) => ({ n: String(h), lang: `${h}–${h + 1} Uhr`, w: [0, 0, 0] })); al.forEach((e) => std[e.l.hour].w[idx(e)]++);
+      const wt = WT.map((n) => ({ n, w: [0, 0, 0] })); al.forEach((e) => wt[e.l.wt].w[idx(e)]++);
+      const arten = {}; al.forEach((e) => { (arten[e.titel] ??= { n: 0, e }).n++; });
+      const hf = Object.entries(arten).sort((a, b) => b[1].n - a[1].n).map(([t, a]) => [t, a.n, `<b>${esc(t)}</b> (${esc(a.e.code)})<br>${a.n}×`, REIHEN[idx(a.e)][2]]);
+      const KH = [["e", "empfohlen", "--s1"], ["s", "selbst eingetragen", "--s2"]];
+      const lauf = (liste, name) => { const s = this._abstaende(liste, z), r = [["t", "Tage", "--s1"]]; return [s, this._saeulen(s.a.map((x) => ({ n: this._tagDat(x.e.l.tag), w: [x.tage], lang: `Wechsel am ${this._dat(x.e.ms)}`, tip: `nach ${zahl(x.tage, 1)} Tagen` })), r, { linie: s.mittel, name })]; };
+      const [rs, rsvg] = lauf(this._w.reservoir, "Abstand der Reservoirwechsel"), [ss, ssvg] = lauf(this._w.sensor, "Abstand der Sensorwechsel");
+      const je = woche ? "pro Woche" : "pro Tag";
+      this.$("#dia").innerHTML = karte("Alarme und Warnungen", je, REIHEN, this._saeulen(zeit(al, REIHEN, idx), REIHEN, { name: "Alarme " + je }), !al.length)
+        + karte("Nach Uhrzeit", "Anzahl je Stunde des Tages", REIHEN, this._saeulen(std, REIHEN, { name: "Alarme nach Uhrzeit" }), !al.length)
+        + karte("Häufigste Meldungen", "Anzahl im Zeitraum", REIHEN, this._balken(hf), !al.length)
+        + karte("Nach Wochentag", "Anzahl im Zeitraum", REIHEN, this._saeulen(wt, REIHEN, { name: "Alarme nach Wochentag" }), !al.length)
+        + karte("Notfall-KH bei Unterzucker", `Einträge ${je}`, KH, this._saeulen(zeit(kh, KH, (e) => (e.empf ? 0 : 1)), KH, { name: "Notfall-KH " + je }), !kh.length)
+        + karte("Reservoir: Tage bis zum Wechsel", `gestrichelt: Schnitt ${zahl(rs.mittel, 1)} Tage`, [], rsvg, !rs.a.length)
+        + karte("Dexcom-Sensor: Tage bis zum Wechsel", `gestrichelt: Schnitt ${zahl(ss.mittel, 1)} Tage`, [], ssvg, !ss.a.length);
+    }
+
+    // ---------------------------------------------------------------- Liste
+    _tabelle() {
+      if (!this._im) return;
+      const [s, r] = this._sort, worte = this._suche.split(/\s+/).filter(Boolean);
+      const l = this._im.filter((e) => (this._gruppe === "alle" || e.g === this._gruppe) && worte.every((w) => e.text.includes(w)));
+      const w = (e) => (s === "g" ? GRUPPEN[e.g][0] : e.titel);
+      l.sort((a, b) => (s === "t" ? r * (a.ms - b.ms) : r * w(a).localeCompare(w(b), "de") || b.ms - a.ms));
+      const namen = { t: "Zeit", g: "Art", titel: "Meldung" };
+      this.shadowRoot.querySelectorAll("th button").forEach((b) => { const an = b.dataset.s === s; b.textContent = namen[b.dataset.s] + (an ? (r > 0 ? " ▲" : " ▼") : ""); b.parentElement.setAttribute("aria-sort", an ? (r > 0 ? "ascending" : "descending") : "none"); });
+      this.$("#treffer").textContent = l.length ? `${l.length} ${l.length === 1 ? "Eintrag" : "Einträge"}` : "Nichts gefunden. Anderen Begriff, eine andere Art oder einen längeren Zeitraum wählen.";
+      this.$("#zeilen").innerHTML = l.slice(0, this._anzahl).map((e) => {
+        const a = `<span class="art"><ha-icon icon="${GRUPPEN[e.g][1]}"></ha-icon>${GRUPPEN[e.g][0]}</span>`, d = this._dat(e.ms);
+        return `<tr><td class="zt">${WT[e.l.wt]} ${d.slice(0, 10)}<br>${d.slice(11)}</td><td class="ar">${a}</td><td>${esc(e.titel)}<div class="det"><span class="nurklein">${GRUPPEN[e.g][0]}${e.det ? " · " : ""}</span>${esc(e.det)}</div></td></tr>`;
+      }).join("");
+      this.$("#mehr").hidden = l.length <= this._anzahl;
+    }
+  }
+  customElements.define(TAG, Karte);
+  (window.customCards ||= []).push({ type: TAG, name: "peBs YourLoops Meldungen", description: "Alle DBLG1-Meldungen mit Suche, Wechseln, Statistik und Diagrammen", preview: false });
+})();

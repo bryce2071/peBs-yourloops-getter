@@ -78,3 +78,16 @@ daten:
             - reservoir
             - prime
             - spuelung
+
+meldungen:
+  fields:
+    tage:
+      example: 90
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 3650
+          step: 1
+          mode: box
+          unit_of_measurement: d

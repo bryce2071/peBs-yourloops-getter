@@ -146,6 +146,16 @@
           "description": "Nur diese Arten, z. B. cbg (Glukose), bolus, mahlzeit, kh_extra (Hypo-KH). Leer = alle."
         }
       }
+    },
+    "meldungen": {
+      "name": "Meldungen liefern",
+      "description": "Gibt alle gesammelten Meldungen, Wechsel (Reservoir, Katheter, Sensor, Transmitter), Extra-KH, Modi und Einstellungsänderungen seit Datenbeginn als Antwort zurück. Ruft nichts neu bei YourLoops ab.",
+      "fields": {
+        "tage": {
+          "name": "Tage zurück",
+          "description": "Zeitraum bis jetzt. 0 = alles."
+        }
+      }
     }
   }
 }

@@ -40,6 +40,12 @@ to Nightscout. For display and analysis only – not a medical device. German us
 - **Langzeitstatistik** `yourloops:<name>` mit einem Wert je Tag seit Datenbeginn (Zeit in Bereichen, Ø Glukose,
   SD, CV, Sensornutzung, Loop-Anteil, Insulin, Basal, Bolus, KH, Alarme …) – im Statistik-Diagramm mit Zeitraum
   Tag/Woche/Monat nutzbar.
+- **Karte „peBs YourLoops Meldungen“** (`custom:pebs-yourloops-meldungen-karte`, wird mit der Integration geladen):
+  alle Alarme und Warnungen im Klartext, Reservoir-, Katheter-, Sensor- und Transmitterwechsel, Notfall-KH, Modi und
+  Einstellungsänderungen seit Datenbeginn als Liste mit Suche, Filter und Sortierung – dazu letzte Wechsel,
+  Durchschnitte, Zusammenfassung und Diagramme für 30/90 Tage, Quartal oder alles. Am besten in einer Ansicht vom Typ
+  „Panel“. YourLoops überträgt keine Hinweise wie „Mahlzeiten-Bolus empfohlen“, keinen Batteriestand und keine
+  ignorierten KH-Empfehlungen.
 - **Nightscout (optional):** Boli („Correction Bolus“), Mahlzeiten („Meal Bolus“ mit KH), Extra-KH („Carb
   Correction“), Basal („Temp Basal“), Alarme („Note“), Sport, BZ-Messung, Reservoir-, Katheter- und Sensorwechsel.
   Doppelte werden vermieden. CGM-Werte werden nicht übertragen.
@@ -89,6 +95,7 @@ nachgeladen (je Woche ein Abruf, rund eine Minute für drei Monate).
 | `yourloops.anmelden` | Neu anmelden (hebt eine Sperre auf, schickt ggf. eine Code-Mail). |
 | `yourloops.code` | Code aus der E-Mail eingeben. |
 | `yourloops.daten` | Gibt die gespeicherten Einträge (Glukose, Boli, Mahlzeiten, Extra-KH, Basal, Alarme, Wechsel …) als Antwort zurück, ohne neuen Abruf. `stunden` (Standard 30, Glukose reicht 50 Stunden zurück), `arten` z. B. `[cbg, bolus, mahlzeit]`. Nutzt z. B. [peBs Diabetes-Live-Auswertung](https://github.com/bryce2071/peBs-diabetes-live-auswertung). |
+| `yourloops.meldungen` | Gibt alle gesammelten Meldungen und Wechsel seit Datenbeginn zurück (`tage: 90` begrenzt den Zeitraum); Grundlage der Karte. |
 
 Alle Dienste liefern auf Wunsch eine Antwort mit dem Ergebnis.
 

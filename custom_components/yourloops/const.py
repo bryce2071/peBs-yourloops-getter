@@ -4,7 +4,7 @@ from __future__ import annotations
 
 DOMAIN = "yourloops"
 NAME = "YourLoops (DBLG1)"
-VERSION = "3.1.1"
+VERSION = "3.2.0"
 REPO = "https://github.com/bryce2071/peBs-yourloops-getter"
 
 # Werte aus der öffentlichen Konfiguration der Web-App (app.your-loops.com/config.*.js)
@@ -33,7 +33,7 @@ ANMELDEN_BIS_STUNDE = 22
 FENSTER_STUNDEN = 3
 ERSTER_ABRUF_STUNDEN = 48
 MAX_RUECKBLICK_TAGE = 7
-TAGE_FORMAT = 1  # hochzählen, wenn sich die Tagesrechnung ändert → alle Tageswerte werden neu berechnet
+TAGE_FORMAT = 2  # hochzählen, wenn sich die Tagesrechnung ändert → alle Tageswerte werden neu berechnet
 RUECKBLICK_TAGE = 400  # so weit zurück werden Tageswerte nachgeladen (höchstens bis Datenbeginn)
 BLOCK_TAGE = 7  # Tage je Abruf beim Nachladen
 MAX_BLOECKE = 20  # Abrufe je Lauf beim Nachladen (mit 2 s Pause)
@@ -63,7 +63,11 @@ SIGNAL_WERTE = f"{DOMAIN}_werte"
 SIGNAL_PARAMETER = f"{DOMAIN}_parameter"
 
 # Dienste (yourloops.<name>)
-DIENSTE = ("abrufen", "reservoir", "anmelden", "code", "daten")
+DIENSTE = ("abrufen", "reservoir", "anmelden", "code", "daten", "meldungen")
+
+# Karte „peBs YourLoops Meldungen“ (custom:pebs-yourloops-meldungen-karte)
+KARTE_URL = "/pebs_yourloops_dateien"
+KARTE_DATEI = "meldungen-karte.js"
 
 # Push-Aktionen (Companion-App)
 AKTION_CODE = "YOURLOOPS_CODE"

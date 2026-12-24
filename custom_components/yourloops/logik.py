@@ -201,8 +201,11 @@ def kern(aktion: str, a: dict) -> dict:  # noqa: C901, PLR0915
             kh = _zahl(((x.get("nutrition") or {}).get("carbohydrate") or {}).get("net"))
             if t is None or not kh:
                 continue
-            neu["kh-" + _ms(t)] = {"k": "kh_extra", "t": _iso(t), "kh": round(kh, 1),
-                                   "art": str(x.get("prescriptor") or "")}
+            e = {"k": "kh_extra", "t": _iso(t), "kh": round(kh, 1), "art": str(x.get("prescriptor") or "")}
+            empf = _zahl(((x.get("prescribedNutrition") or {}).get("carbohydrate") or {}).get("net"))
+            if empf is not None and abs(empf - kh) > 0.05:
+                e["empf"] = round(empf, 1)  # Empfehlung des Systems, vor dem Bestätigen geändert
+            neu["kh-" + _ms(t)] = e
         for x in liste("alarmEvents"):
             t = _zeit(x)
             if t is None:
@@ -999,7 +1002,11 @@ def kern(aktion: str, a: dict) -> dict:  # noqa: C901, PLR0915
         ev = letzte(alle)
         for e in eintraege:
             e.pop("_ende", None)
-        return {"tage": erg, "ereignisse": ev, "aenderungen": k["extra"].get("aenderungen")}
+        zeiten = [[_iso(_mitternacht(datetime.date.fromisoformat(d), tz)),
+                   _iso(_mitternacht(datetime.date.fromisoformat(d) + TAG, tz))] for d in erg]
+        return {"tage": erg, "ereignisse": ev, "aenderungen": k["extra"].get("aenderungen"),
+                "eintraege": {key: e for key, e in alle if e["k"] not in ("cbg", "basal", "bolus", "iob")},
+                "zeiten": zeiten}
 
     def zeitraeume():
         tz = ZoneInfo(a["zone"])

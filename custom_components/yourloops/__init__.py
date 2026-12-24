@@ -24,6 +24,7 @@ from homeassistant.exceptions import ConfigEntryNotReady, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
+from . import karte
 from .const import DATEN_MAX_STUNDEN, DIENSTE, DOMAIN, PYSCRIPT_DIENST
 from .kern import YourLoopsKern
 
@@ -56,6 +57,9 @@ SCHEMAS = {
             vol.Optional("arten"): vol.All(cv.ensure_list, [cv.string]),
         }
     ),
+    "meldungen": vol.Schema(
+        {vol.Optional("tage", default=0): vol.All(vol.Coerce(int), vol.Range(min=0, max=3650))}
+    ),
 }
 
 type YourLoopsConfigEntry = ConfigEntry[YourLoopsKern]
@@ -77,6 +81,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         hass.services.async_register(
             DOMAIN, name, _ausfuehren, schema=SCHEMAS[name], supports_response=SupportsResponse.OPTIONAL
         )
+    await karte.async_registrieren(hass)
     return True
 
 

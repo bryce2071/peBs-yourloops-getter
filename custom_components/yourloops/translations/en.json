@@ -146,6 +146,16 @@
           "description": "Only these kinds, e.g. cbg (glucose), bolus, mahlzeit (meal), kh_extra (rescue carbs). Empty = all."
         }
       }
+    },
+    "meldungen": {
+      "name": "Get messages",
+      "description": "Returns all collected alarms, changes (reservoir, cannula, sensor, transmitter), rescue carbs, modes and settings changes since the first data. Does not fetch from YourLoops.",
+      "fields": {
+        "tage": {
+          "name": "Days back",
+          "description": "Period until now. 0 = everything."
+        }
+      }
     }
   }
 }

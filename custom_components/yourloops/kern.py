@@ -30,7 +30,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later, async_track_time_change
 from homeassistant.util import dt as dt_util
 
-from . import logik, netz, speicher
+from . import archiv, logik, netz, speicher
 from .beschreibung import PARAMETER, SENSOREN
 from .const import (
     AKTION_CODE,
@@ -65,6 +65,7 @@ from .const import (
     STANDARD,
     START_VERZOEGERUNG_S,
     TAGE_FORMAT,
+    VERSION,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -148,6 +149,8 @@ class YourLoopsKern:
         self._code_sperre = asyncio.Lock()
         self._anmelden_sperre = asyncio.Lock()
         self._reservoir_sperre = asyncio.Lock()
+        self._archiv: dict[str, Any] | None = None
+        self._archiv_sperre = asyncio.Lock()
         self._abmelden: list[Callable[[], None]] = []
         self._gestoppt = False
 
@@ -224,6 +227,21 @@ class YourLoopsKern:
 
     async def _ereignisse_mischen(self, neu: dict[str, Any] | None) -> dict[str, Any]:
         return await self.hass.async_add_executor_job(speicher.ereignisse_mischen, self.ordner, neu)
+
+    async def _archivieren(
+        self, eintraege: dict[str, Any], zeiten: list[list[str]] | None = None, geraet: dict[str, Any] | None = None
+    ) -> None:
+        """Meldungen und Wechsel dauerhaft in archiv.json sammeln (für yourloops.meldungen und die Karte)."""
+        async with self._archiv_sperre:
+            if self._archiv is None:
+                alt = await self._json("archiv.json", {})
+                self._archiv = alt if isinstance(alt, dict) else {}
+            neu = await self.hass.async_add_executor_job(
+                archiv.mischen, self._archiv, eintraege, zeiten or [], geraet or {}, _utc_jetzt()
+            )
+            if neu != self._archiv:
+                await self._json_schreiben("archiv.json", neu)
+                self._archiv = neu
 
     # ------------------------------------------------------------------ Werte für die Entitäten
 
@@ -775,6 +793,7 @@ class YourLoopsKern:
             }
         await self._json_schreiben("speicher.json", erg["speicher"])
         await self._ereignisse_mischen(erg["ereignisse"])
+        await self._archivieren(erg["speicher"], geraet=((erg.get("einstellungen") or {}).get("info") or {}).get("cgm"))
         if erg.get("einstellungen") or erg.get("aenderungen"):
             await self._einstellungen_merken(erg.get("einstellungen"), erg.get("aenderungen"))
         if mit_geraet or not (await self._json("einstellungen.json", {})).get("profil"):
@@ -1040,6 +1059,7 @@ class YourLoopsKern:
             tage.setdefault("tage", {}).update(r["tage"])
             neu += len(r["tage"])
             await self._ereignisse_mischen(r["ereignisse"])
+            await self._archivieren(r["eintraege"], r["zeiten"])
             if i + 1 < len(bloecke):
                 await asyncio.sleep(2)
         tage["format"] = TAGE_FORMAT
@@ -1135,6 +1155,8 @@ class YourLoopsKern:
             return await self._code_einreichen(daten.get("code"))
         if name == "daten":
             return await self._dienst_daten(daten.get("stunden", 30), daten.get("arten"))
+        if name == "meldungen":
+            return await self._dienst_meldungen(daten.get("tage", 0))
         return {"ergebnis": "fehler", "text": "unbekannter Dienst"}
 
     async def _dienst_daten(self, stunden: Any, arten: Any) -> dict[str, Any]:
@@ -1173,6 +1195,32 @@ class YourLoopsKern:
             "eintraege": eintraege,
             "ereignisse": await self._json("ereignisse.json", {}),
             "parameter": parameter or {},
+        }
+
+    async def _dienst_meldungen(self, tage: Any) -> dict[str, Any]:
+        """Alle gesammelten Meldungen, Wechsel, Extra-KH, Modi und Einstellungsänderungen seit Datenbeginn."""
+        if self._archiv is None:
+            await self._archivieren({})
+        z = await self._zustand()
+        ein = await self._json("einstellungen.json", {})
+        if not isinstance(ein, dict):
+            ein = {}
+        werte = self._tage or await self._json("tage.json", {})
+        vorhanden = sorted(k for k, v in (werte.get("tage") or {}).items() if v.get("f") == TAGE_FORMAT)
+        eintraege = await self.hass.async_add_executor_job(
+            archiv.liste, self._archiv, ein, PARAMETER, int(tage or 0), _utc_jetzt()
+        )
+        return {
+            "ergebnis": "ok",
+            "version": VERSION,
+            "zone": self.zone,
+            "daten_ab": vorhanden[0] if vorhanden else None,
+            "daten_seit": (ein.get("profil") or {}).get("daten_seit") or z.get("daten_seit"),
+            "tage_offen": self.status_attr.get("tageswerte_offen"),
+            "letzte_daten": z.get("letzte_daten"),
+            "codes": archiv.CODES,
+            "anzahl": len(eintraege),
+            "eintraege": eintraege,
         }
 
     async def _dienst_abrufen(self, probelauf: bool, token_erneuern: bool, rueckblick_neu: bool) -> dict[str, Any]:
