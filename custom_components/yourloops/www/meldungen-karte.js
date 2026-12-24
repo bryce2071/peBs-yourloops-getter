@@ -23,7 +23,7 @@
   const STUFE = { low: "niedrig", medium: "mittel", high: "hoch" };
 
   const CSS = `
-  :host{display:block;--s1:#257de0;--s2:#f47230;--s3:#00b894;--rand:var(--divider-color,#ddd);--t2:var(--secondary-text-color,#666);--fl:var(--ha-card-background,var(--card-background-color,#fff));
+  :host{display:block;--s1:#257de0;--s2:#f47230;--s3:#00b894;--s0:#8d939b;--rand:var(--divider-color,#ddd);--t2:var(--secondary-text-color,#666);--fl:var(--ha-card-background,var(--card-background-color,#fff));
     color:var(--primary-text-color);-webkit-user-select:text;user-select:text}
   :host([dunkel]){--s1:#338ced;--s2:#e76624;--s3:#00a888}
   *{box-sizing:border-box}
@@ -41,6 +41,7 @@
   .karte{background:var(--fl);border:1px solid var(--rand);border-radius:var(--ha-card-border-radius,12px);padding:14px;min-width:0}
   .raster{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
   .dia{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+  .gruppe{margin-bottom:14px}.gruppe>summary{font-size:1.05rem;font-weight:500;padding:8px 2px;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}.gruppe>summary::-webkit-details-marker{display:none}.gruppe>summary::before{content:"▸";color:var(--primary-color);transition:transform .15s}.gruppe[open]>summary::before{transform:rotate(90deg)}
   .k .n{color:var(--t2);font-size:.85rem;display:flex;gap:6px;align-items:center}.k .w{font-size:1.5rem;font-weight:500;line-height:1.3}
   .k .z{font-size:.85rem;color:var(--t2);line-height:1.45}
   ul{margin:0;padding-left:20px;line-height:1.6}
@@ -66,7 +67,7 @@
     constructor() {
       super();
       this.attachShadow({ mode: "open" });
-      this._zeitraum = "90"; this._gruppe = "alle"; this._ansicht = "ueber"; this._suche = ""; this._sort = ["t", -1]; this._anzahl = 50;
+      this._zeitraum = "90"; this._gruppe = "alle"; this._ansicht = "ueber"; this._zu = new Set(); this._suche = ""; this._sort = ["t", -1]; this._anzahl = 50;
     }
     setConfig(c) { this._config = c || {}; if (c?.zeitraum) this._zeitraum = String(c.zeitraum); }
     get _breite() { return Math.max(300, Math.min(460, (this.clientWidth || 460) - 40)); }
@@ -90,7 +91,7 @@
         <div id="info" class="hin">Daten werden geladen …</div>
         <div class="ansicht" data-a="ueber"><section><h2>Zuletzt gewechselt</h2><div class="raster" id="wechsel"></div></section>
         <section><h2>Zusammenfassung</h2><div class="raster" id="kenn"></div><div class="karte" id="text" style="margin-top:10px"></div></section></div>
-        <section class="ansicht" data-a="dia" hidden><div class="dia" id="dia"></div></section>
+        <section class="ansicht" data-a="dia" hidden><div id="dia"></div></section>
         <section class="karte liste" data-a="liste" hidden><div class="werk"><div class="such"><input id="such" type="text" placeholder="Suchen, z. B. Verschluss oder 51001" aria-label="Meldungen durchsuchen"><button id="weg" hidden aria-label="Suche löschen">✕</button></div></div>
           <div class="chips" id="gr" role="group" aria-label="Art" style="margin-bottom:8px"></div><div class="hin" id="treffer"></div>
           <table><thead><tr><th><button data-s="t"></button></th><th class="ar"><button data-s="g"></button></th><th><button data-s="titel"></button></th></tr></thead><tbody id="zeilen"></tbody></table>
@@ -101,6 +102,10 @@
           <li><b>Pumpenbatterie:</b> YourLoops meldet nur „Pumpenbatterie leer“, nicht den Wechsel und nicht den Ladestand.</li>
           <li><b>Transmitter:</b> YourLoops nennt Kennung und Ablaufdatum. Der erste bekannte Start ist daraus zurückgerechnet, spätere Wechsel werden erkannt.</li>
           <li><b>KH-Empfehlungen:</b> gezählt werden Empfehlungen, die am DBLG1 bestätigt wurden (auch mit geänderter Menge). Ignorierte Empfehlungen überträgt YourLoops nicht.</li>
+          <li><b>Meldungen je Sensortag und Reservoir-Alter:</b> geteilt durch die Zeit, die Sensor oder Reservoir so alt waren. So sind auch selten erreichte Tage vergleichbar; unter einem Tag Tragezeit bleibt die Säule leer.</li>
+          <li><b>Nach Notfall-KH:</b> gezählt werden Meldungen in den 3 Stunden danach, erneuter Unterzucker erst ab 30 Minuten. Das zeigt eine zeitliche Abfolge, keine Ursache.</li>
+          <li><b>Zielbereich nach Wochentag:</b> aus den Tageswerten der Integration, jeder Tag zählt gleich.</li>
+          <li><b>Diagramme:</b> Antippen zeigt die genauen Zahlen, die Überschriften klappen Gruppen auf und zu.</li>
           <li><b>Nicht enthalten:</b> reine Hinweise am Gerät wie 20101 „Mahlzeiten-Bolus empfohlen“ oder 10004 „Sensor läuft bald ab“. YourLoops überträgt sie nicht.</li>
           <li>Nur zur Übersicht, keine Grundlage für Therapieentscheidungen.</li></ul><div class="hin" id="ver"></div></details>
         </div><div class="tip" hidden></div>`;
@@ -119,6 +124,7 @@
       const zeig = (e) => this._tip(e);
       this.$("#dia").addEventListener("pointermove", zeig); this.$("#dia").addEventListener("pointerdown", zeig);
       this.$("#dia").addEventListener("pointerleave", () => this._tipWeg());
+      this.$("#dia").addEventListener("toggle", (e) => { const n = e.target.dataset?.g; if (n) this._zu[e.target.open ? "delete" : "add"](n); }, true);
       window.addEventListener("scroll", () => this._tipWeg(), { passive: true, capture: true });
     }
     _chips(sel, werte, akt, setzen) {
@@ -142,11 +148,12 @@
       if (this._laeuft) return;
       this._laeuft = true; const knopf = this.$("#neu"); knopf.classList.add("laedt");
       try {
-        const [r] = await Promise.all([
+        const [r, stat] = await Promise.all([
           this._hass.callWS({ type: "call_service", domain: "yourloops", service: "meldungen", service_data: {}, return_response: true }),
+          this._hass.callWS({ type: "recorder/statistics_during_period", start_time: "2020-01-01T00:00:00Z", period: "day", types: ["mean"], statistic_ids: ["yourloops:zeit_im_ziel", "yourloops:zeit_unter_70"] }).catch(() => null),
           new Promise((ok) => setTimeout(ok, 600)),
         ]);
-        this._daten = r.response; this._aufbereiten(); this.$("#info").classList.remove("karte", "fehler"); this._alles();
+        this._daten = r.response; this._stat = stat; this._aufbereiten(); this.$("#info").classList.remove("karte", "fehler"); this._alles();
       } catch (err) {
         const i = this.$("#info"); i.classList.add("karte", "fehler");
         i.textContent = "Die Meldungen konnten nicht geladen werden: " + (err?.message || err) + (this._e ? " – angezeigt wird der letzte Stand." : "");
@@ -265,7 +272,7 @@
     // ---------------------------------------------------------------- Diagramme
     _saeulen(gruppen, reihen, o = {}) {
       const B = this._breite, H = 200, L = 30, U = 22, O = 12, bw = (B - L) / gruppen.length, dicke = Math.min(28, Math.max(2, bw - 2));
-      const max = Math.max(1, o.linie || 0, ...gruppen.map((g) => g.w.reduce((a, b) => a + b, 0)));
+      const max = Math.max(o.max || (o.min < 1 ? o.min : 1), o.linie || 0, ...gruppen.map((g) => g.w.reduce((a, b) => a + b, 0)));
       const roh = max / 4, p10 = 10 ** Math.floor(Math.log10(roh)), schritt = Math.max(o.min || 1, [1, 2, 5, 10].find((x) => x * p10 >= roh) * p10), top = Math.ceil(max / schritt - 1e-9) * schritt;
       const y = (v) => O + (H - O - U) * (1 - v / top);
       let s = "";
@@ -291,6 +298,41 @@
         return `<text x="${L - 8}" y="${y + 12}" text-anchor="end">${esc(n)}</text><path fill="var(${farbe})" d="M${L} ${y}h${b - 4}q4 0 4 4v8q0 4 -4 4h${-(b - 4)}z"/><text class="wert" x="${L + b + 6}" y="${y + 12}">${v}</text><rect class="treff" x="0" y="${i * Z}" width="${B}" height="${Z}" data-tip="${esc(tip)}"/>`;
       }).join("") + "</svg>";
     }
+    _raster(liste, farbe, name) {
+      const B = this._breite, L = 26, Z = 26, sp = (B - L) / 8, w = WT.map(() => Array(8).fill(0));
+      liste.forEach((e) => w[e.l.wt][Math.floor(e.l.hour / 3)]++);
+      const max = Math.max(1, ...w.flat());
+      let s = "";
+      w.forEach((zeile, i) => {
+        s += `<text x="0" y="${i * Z + 17}">${WT[i]}</text>`;
+        zeile.forEach((v, j) => {
+          const x = L + j * sp;
+          s += `<rect x="${x + 1}" y="${i * Z + 1}" width="${sp - 2}" height="${Z - 2}" rx="4" fill="var(${farbe})" fill-opacity="${v ? 0.12 + (0.6 * v) / max : 0.04}"/>` + (v ? `<text class="wert" x="${x + sp / 2}" y="${i * Z + 17}" text-anchor="middle">${v}</text>` : "")
+            + `<rect class="treff" x="${x}" y="${i * Z}" width="${sp}" height="${Z}" data-tip="${esc(`<b>${WT[i]}, ${j * 3}–${j * 3 + 3} Uhr</b><br>${v} ${v === 1 ? "Meldung" : "Meldungen"}`)}"/>`;
+        });
+      });
+      for (let j = 0; j < 8; j++) s += `<text x="${L + j * sp + sp / 2}" y="${7 * Z + 14}" text-anchor="middle">${j * 3}–${j * 3 + 3}</text>`;
+      return `<svg viewBox="0 0 ${B} ${7 * Z + 20}" role="img" aria-label="${esc(name)}">${s}</svg>`;
+    }
+    /* Meldungen je Tag Tragezeit, aufgeteilt nach dem Alter von Sensor oder Reservoir (Stufen in Tagen) */
+    _alter(starts, alarme, z, breite, anzahl, idx, namen) {
+      const g = namen.map((n) => ({ ...n, w: [0, 0, 0], zeit: 0, c: [0, 0, 0] })), j = Date.now();
+      starts.forEach((s, i) => {
+        const ende = starts[i + 1]?.ms ?? j;
+        for (let n = 0; n < anzahl; n++) {
+          const a = Math.max(s.ms + n * breite * TAGMS, z.von), b = Math.min(s.ms + (n + 1) * breite * TAGMS, ende, z.bis);
+          if (b > a) g[n].zeit += (b - a) / TAGMS;
+        }
+      });
+      alarme.forEach((e) => {
+        const s = starts.filter((x) => x.ms <= e.ms).at(-1); if (!s) return;
+        const n = Math.floor((e.ms - s.ms) / TAGMS / breite); if (n < anzahl) g[n].c[idx(e)]++;
+      });
+      return g.map((x) => {
+        const genug = x.zeit >= 1, w = x.c.map((c) => (genug ? c / x.zeit : 0));
+        return { n: x.n, lang: x.lang, w, tip: genug ? REIHEN.map((r, i) => `${r[1]}: ${zahl(w[i], 1)} pro Tag (${x.c[i]}×)`).join("<br>") + `<br>aus ${zahl(x.zeit, 1)} Tagen` : "zu wenig Daten" };
+      });
+    }
     _diagramme(im, z, tage) {
       const leg = (r) => (r.length < 2 ? "" : `<div class="leg">${r.map((x) => `<span><i style="background:var(${x[2]})"></i>${x[1]}</span>`).join("")}</div>`);
       const karte = (t, u, r, svg, leer) => `<div class="karte"><h3>${t}</h3><p class="unter">${u}</p>${leer ? '<span class="hin">Keine Einträge im Zeitraum.</span>' : leg(r) + svg}</div>`;
@@ -306,13 +348,61 @@
       const lauf = (liste, name) => { const s = this._abstaende(liste, z), r = [["t", "Tage", "--s1"]]; return [s, this._saeulen(s.a.map((x) => ({ n: this._tagDat(x.e.l.tag), w: [x.tage], lang: `Wechsel am ${this._dat(x.e.ms)}`, tip: `nach ${zahl(x.tage, 1)} Tagen` })), r, { linie: s.mittel, name })]; };
       const [rs, rsvg] = lauf(this._w.reservoir, "Abstand der Reservoirwechsel"), [ss, ssvg] = lauf(this._w.sensor, "Abstand der Sensorwechsel");
       const je = woche ? "pro Woche" : "pro Tag";
-      this.$("#dia").innerHTML = karte("Alarme und Warnungen", je, REIHEN, this._saeulen(zeit(al, REIHEN, idx), REIHEN, { name: "Alarme " + je }), !al.length)
-        + karte("Nach Uhrzeit", "Anzahl je Stunde des Tages", REIHEN, this._saeulen(std, REIHEN, { name: "Alarme nach Uhrzeit" }), !al.length)
-        + karte("Häufigste Meldungen", "Anzahl im Zeitraum", REIHEN, this._balken(hf), !al.length)
-        + karte("Nach Wochentag", "Anzahl im Zeitraum", REIHEN, this._saeulen(wt, REIHEN, { name: "Alarme nach Wochentag", marken: 7 }), !al.length)
-        + karte("Notfall-KH bei Unterzucker", `Einträge ${je}`, KH, this._saeulen(zeit(kh, KH, (e) => (e.empf ? 0 : 1)), KH, { name: "Notfall-KH " + je }), !kh.length)
-        + karte("Reservoir: Tage bis zum Wechsel", `gestrichelt: Schnitt ${zahl(rs.mittel, 1)} Tage`, [], rsvg, !rs.a.length)
-        + karte("Dexcom-Sensor: Tage bis zum Wechsel", `gestrichelt: Schnitt ${zahl(ss.mittel, 1)} Tage`, [], ssvg, !ss.a.length);
+
+      // Monate: immer alle Daten, als Schnitt pro Tag
+      const monate = new Map(), jetzt = Date.now();
+      for (let t = this._lokal(this._beginn).tag; t <= this._lokal(jetzt).tag; t++) {
+        const d = new Date(t * TAGMS), n = d.getUTCFullYear() * 12 + d.getUTCMonth(); monate.set(n, (monate.get(n) || 0) + 1);
+      }
+      const MN = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
+      const mon = [...monate].map(([n, tg]) => {
+        const c = [0, 0, 0]; this._e.forEach((e) => { if (e.k === "alarm" && e.l.year * 12 + e.l.month - 1 === n) c[idx(e)]++; });
+        return { n: MN[n % 12], lang: `${MN[n % 12]} ${Math.floor(n / 12)} (${tg} ${tg === 1 ? "Tag" : "Tage"})`, w: c.map((x) => x / tg), tip: REIHEN.map((r, i) => `${r[1]}: ${zahl(c[i] / tg, 1)} pro Tag (${c[i]}×)`).join("<br>") };
+      });
+      // Alter von Sensor und Reservoir
+      const sTage = this._alter(this._w.sensor, al, z, 1, 10, idx, [...Array(10)].map((_, i) => ({ n: String(i + 1), lang: `Sensortag ${i + 1}` })));
+      const rAlter = this._alter(this._w.reservoir, al, z, 0.5, 7, idx, [...Array(7)].map((_, i) => ({ n: `${i * 12}–${i * 12 + 12}`, lang: `${i * 12}–${i * 12 + 12} Std. nach dem Wechsel` })));
+      const EIN = [["n", "Anzahl", "--s1"]], je24 = (liste, w) => { const g = [...Array(24)].map((_, h) => ({ n: String(h), lang: `${h}–${h + 1} Uhr`, w: [0], tip: "" })); liste.forEach((e) => g[e.l.hour].w[0]++); g.forEach((x) => (x.tip = `${x.w[0]} ${x.w[0] === 1 ? w[0] : w[1]}`)); return g; };
+      const inZ = (l) => l.filter((e) => e.ms >= z.von && e.ms < z.bis), empf = kh.filter((e) => e.empf), rw = inZ(this._w.reservoir);
+      // Verschluss: Alter des Katheters
+      const vs = al.filter((e) => e.code === "51004").reverse().map((e) => ({ e, k: this._w.katheter.filter((x) => x.ms <= e.ms).at(-1) })).filter((x) => x.k)
+        .map(({ e, k }) => ({ n: this._tagDat(e.l.tag), w: [(e.ms - k.ms) / TAGMS], lang: `Verschluss am ${this._dat(e.ms)}`, tip: `Katheter war ${zahl((e.ms - k.ms) / STD)} Std. alt` }));
+      // KH-Mengen
+      const mg = new Map(); empf.forEach((e) => mg.set(e.kh, (mg.get(e.kh) || 0) + 1));
+      const mengen = [...mg].sort((a, b) => a[0] - b[0]).map(([g, n]) => ({ n: `${zahl(g)} g`, w: [n], tip: `${n}× ${zahl(g)} g` }));
+      // Was kam in den 3 Stunden nach Notfall-KH? (KH innerhalb einer Stunde = ein Ereignis)
+      const kpl = []; [...kh].reverse().forEach((e) => { if (e.ms + 3 * STD <= Math.min(z.bis, jetzt) && (!kpl.length || e.ms - kpl.at(-1).ms > STD)) kpl.push(e); });
+      const danach = (e, g, ab) => this._e.some((x) => x.k === "alarm" && x.g === g && x.ms > e.ms + ab && x.ms <= e.ms + 3 * STD);
+      const nk = kpl.map((e) => [danach(e, "hyper", 0), danach(e, "hypo", STD / 2)]), pz = (n) => `${n} von ${kpl.length} (${zahl((100 * n) / Math.max(1, kpl.length))} %)`;
+      const nb = [["Hoher Zucker / Anstieg", nk.filter((x) => x[0]).length, "--s2"], ["Erneut Unterzucker", nk.filter((x) => x[1]).length, "--s1"], ["Keine solche Meldung", nk.filter((x) => !x[0] && !x[1]).length, "--s0"]].map(([n, v, c]) => [n, v, `<b>${n}</b><br>${pz(v)}`, c]);
+      // Zielbereich je Wochentag aus den Tageswerten
+      const ZB = [["u", "unter 70", "--s1"], ["z", "70–180", "--s0"], ["h", "über 180", "--s2"]], zt = WT.map(() => [0, 0, 0]);
+      const tief = new Map((this._stat?.["yourloops:zeit_unter_70"] || []).map((x) => [+new Date(x.start), x.mean]));
+      (this._stat?.["yourloops:zeit_im_ziel"] || []).forEach((x) => { const ms = +new Date(x.start), u = tief.get(ms); if (ms < z.von - TAGMS || ms >= z.bis || u == null || x.mean == null) return; const t = zt[this._lokal(ms + 12 * STD).wt]; t[0] += u; t[1] += x.mean; t[2]++; });
+      const zb = zt.map((t, i) => { const u = t[0] / (t[2] || 1), m = t[1] / (t[2] || 1), h = t[2] ? Math.max(0, 100 - u - m) : 0; return { n: WT[i], w: [u, m, h], tip: t[2] ? `unter 70: ${zahl(u, 1)} %<br>70–180: ${zahl(m, 1)} %<br>über 180: ${zahl(h, 1)} %<br>aus ${t[2]} Tagen` : "keine Tageswerte" }; });
+
+      const hypo = al.filter((e) => e.g === "hypo"), hyper = al.filter((e) => e.g === "hyper"), S = (g, reihen, o) => this._saeulen(g, reihen, o);
+      const gruppen = [
+        ["verlauf", "Verlauf", karte("Alarme und Warnungen", je, REIHEN, S(zeit(al, REIHEN, idx), REIHEN, { name: "Alarme " + je }), !al.length)
+          + karte("Monate im Vergleich", "Meldungen pro Tag, immer alle Daten", REIHEN, S(mon, REIHEN, { min: 0.5, name: "Alarme pro Tag je Monat", marken: 12 }), !mon.length)
+          + karte("Häufigste Meldungen", "Anzahl im Zeitraum", REIHEN, this._balken(hf), !al.length)],
+        ["zeit", "Tageszeit und Wochentag", karte("Nach Uhrzeit", "Anzahl je Stunde des Tages", REIHEN, S(std, REIHEN, { name: "Alarme nach Uhrzeit" }), !al.length)
+          + karte("Nach Wochentag", "Anzahl im Zeitraum", REIHEN, S(wt, REIHEN, { name: "Alarme nach Wochentag", marken: 7 }), !al.length)
+          + karte("Unterzucker: Wochentag und Uhrzeit", "je kräftiger, desto mehr Meldungen", [], this._raster(hypo, "--s1", "Unterzucker nach Wochentag und Uhrzeit"), !hypo.length)
+          + karte("Hoher Zucker: Wochentag und Uhrzeit", "je kräftiger, desto mehr Meldungen", [], this._raster(hyper, "--s2", "Hoher Zucker nach Wochentag und Uhrzeit"), !hyper.length)
+          + karte("Zielbereich nach Wochentag", "Schnitt der Tageswerte in Prozent", ZB, S(zb, ZB, { max: 100, name: "Zielbereich nach Wochentag", marken: 7 }), !zt.some((t) => t[2]))],
+        ["kh", "Notfall-KH", karte("Notfall-KH bei Unterzucker", `Einträge ${je}`, KH, S(zeit(kh, KH, (e) => (e.empf ? 0 : 1)), KH, { name: "Notfall-KH " + je }), !kh.length)
+          + karte("KH-Empfehlungen nach Uhrzeit", "Anzahl je Stunde des Tages", [], S(je24(empf, ["Empfehlung", "Empfehlungen"]), EIN, { name: "KH-Empfehlungen nach Uhrzeit" }), !empf.length)
+          + karte("Bestätigte Menge", "wie oft welche Menge nach einer Empfehlung", [], S(mengen, EIN, { name: "KH-Mengen", marken: 12 }), !empf.length)
+          + karte("In den 3 Stunden nach Notfall-KH", `${kpl.length} Ereignisse, beides zusammen ist möglich`, [], this._balken(nb), !kpl.length)],
+        ["technik", "Sensor, Reservoir und Katheter", karte("Meldungen je Sensortag", "pro Tag, nach Alter des Dexcom-Sensors", REIHEN, S(sTage, REIHEN, { min: 0.5, name: "Meldungen je Sensortag", marken: 10 }), !al.length)
+          + karte("Meldungen nach Alter des Reservoirs", "pro Tag, Stunden seit dem Wechsel", REIHEN, S(rAlter, REIHEN, { min: 0.5, name: "Meldungen nach Reservoir-Alter", marken: 7 }), !al.length)
+          + karte("Verschluss: Alter des Katheters", "Tage seit dem letzten Katheterwechsel", [], S(vs, EIN, { min: 0.5, name: "Katheteralter bei Verschluss" }), !vs.length)
+          + karte("Reservoir: Tage bis zum Wechsel", `gestrichelt: Schnitt ${zahl(rs.mittel, 1)} Tage`, [], rsvg, !rs.a.length)
+          + karte("Reservoirwechsel nach Uhrzeit", "Anzahl je Stunde des Tages", [], S(je24(rw, ["Wechsel", "Wechsel"]), EIN, { name: "Reservoirwechsel nach Uhrzeit" }), !rw.length)
+          + karte("Dexcom-Sensor: Tage bis zum Wechsel", `gestrichelt: Schnitt ${zahl(ss.mittel, 1)} Tage`, [], ssvg, !ss.a.length)],
+      ];
+      this.$("#dia").innerHTML = gruppen.map(([k, n, h]) => `<details class="gruppe" data-g="${k}" ${this._zu.has(k) ? "" : "open"}><summary>${n}</summary><div class="dia">${h}</div></details>`).join("");
     }
 
     // ---------------------------------------------------------------- Liste
