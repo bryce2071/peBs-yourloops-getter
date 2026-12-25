@@ -98,3 +98,5 @@ def test_empfohlene_kh_mit_geaenderter_menge() -> None:
 def test_karte_vorhanden() -> None:
     text = (ORDNER / const.KARTE_DATEI).read_text(encoding="utf-8")
     assert "pebs-yourloops-meldungen-karte" in text
+    daten = (ORDNER / const.DATEN_KARTE_DATEI).read_text(encoding="utf-8")
+    assert "pebs-yourloops-daten-karte" in daten and set(const.KARTEN) == {const.KARTE_DATEI, const.DATEN_KARTE_DATEI}

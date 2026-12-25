@@ -46,6 +46,10 @@ to Nightscout. For display and analysis only – not a medical device. German us
   Durchschnitte, Zusammenfassung und Diagramme für 30/90 Tage, Quartal oder alles. Am besten in einer Ansicht vom Typ
   „Panel“. YourLoops überträgt keine Hinweise wie „Mahlzeiten-Bolus empfohlen“, keinen Batteriestand und keine
   ignorierten KH-Empfehlungen.
+- **Karte „peBs YourLoops Daten“** (`custom:pebs-yourloops-daten-karte`, wird mit der Integration geladen): die Werte
+  der Integration als Bilder, Balken und Kacheln statt Tabellen. `bereich: jetzt` (Glukose, Loop, Reservoir, letzte
+  Ereignisse), `heute`, `statistik` (heute/7/14 Tage) oder `technik` (Laufzeiten, Modi, Mahlzeitgrößen,
+  Sicherheitsbasal, Änderungen). Antippen öffnet den Verlauf; `hilfe: false` blendet die Erklärung aus.
 - **Nightscout (optional):** Boli („Correction Bolus“), Mahlzeiten („Meal Bolus“ mit KH), Extra-KH („Carb
   Correction“), Basal („Temp Basal“), Alarme („Note“), Sport, BZ-Messung, Reservoir-, Katheter- und Sensorwechsel.
   Doppelte werden vermieden. CGM-Werte werden nicht übertragen.

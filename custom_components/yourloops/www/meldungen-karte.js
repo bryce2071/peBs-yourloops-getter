@@ -39,7 +39,7 @@
   .laedt ha-icon{animation:dreh 1s linear infinite}@keyframes dreh{to{transform:rotate(360deg)}}
   @media (prefers-reduced-motion:reduce){.laedt ha-icon{animation-duration:3s}}
   .karte{background:var(--fl);border:1px solid var(--rand);border-radius:var(--ha-card-border-radius,12px);padding:14px;min-width:0}
-  .raster{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+  .raster{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
   .dia{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
   .gruppe{margin-bottom:14px}.gruppe>summary{font-size:1.05rem;font-weight:500;padding:8px 2px;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}.gruppe>summary::-webkit-details-marker{display:none}.gruppe>summary::before{content:"▸";color:var(--primary-color);transition:transform .15s}.gruppe[open]>summary::before{transform:rotate(90deg)}
   .k .n{color:var(--t2);font-size:.85rem;display:flex;gap:6px;align-items:center}.k .w{font-size:1.5rem;font-weight:500;line-height:1.3}
@@ -59,7 +59,24 @@
   td{padding:8px;border-bottom:1px solid var(--rand);vertical-align:top;overflow-wrap:anywhere}td.zt{white-space:nowrap;font-variant-numeric:tabular-nums}
   td .det{color:var(--t2);font-size:.85rem}.art{display:inline-flex;gap:5px;align-items:center;white-space:nowrap}.art ha-icon,.k ha-icon{--mdc-icon-size:18px;color:var(--t2)}
   details summary{cursor:pointer;padding:4px 0}.hin{color:var(--t2);font-size:.88rem}.fehler{border-color:var(--error-color,#c00)}
-  @media (max-width:600px){.alles{padding:8px}.raster{grid-template-columns:repeat(2,minmax(0,1fr))}.k .w{font-size:1.2rem}.karte{padding:10px}
+  h2{display:flex;align-items:center;gap:8px;--mdc-icon-size:22px}h2 ha-icon,.gruppe>summary ha-icon{color:var(--primary-color)}
+  .k{--f:var(--primary-color);border-radius:16px}.k .n{gap:10px;color:var(--primary-text-color);font-weight:500}
+  .bi{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--f) 17%,transparent)}.k .bi ha-icon,.art.bunt ha-icon{--mdc-icon-size:22px;color:var(--f)}
+  .k .w{font-weight:600;margin-top:6px}.vor{display:inline-block;font-size:.82rem;font-weight:500;padding:2px 9px;border-radius:99px;background:color-mix(in srgb,var(--f) 14%,transparent)}
+  .bar{height:9px;border-radius:5px;background:color-mix(in srgb,var(--primary-text-color) 8%,transparent);overflow:hidden;margin:10px 0 4px}.bar i{display:block;height:100%;border-radius:5px;background:var(--f)}
+  .bu{display:flex;justify-content:space-between;gap:6px;font-size:.78rem;color:var(--t2)}
+  .mc{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.mc span{font-size:.8rem;line-height:1.35;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--f) 13%,transparent)}
+  .held{position:relative;overflow:hidden;border-radius:18px;color:#fff;padding:18px;background:linear-gradient(120deg,#1b3d6e,#2b6f9e);margin-bottom:10px}
+  .held>.deko{position:absolute;right:-10px;top:-16px;--mdc-icon-size:150px;opacity:.13}.held>div{position:relative}.held>.deko{position:absolute}
+  .hz{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px 18px}.hz b{font-size:2.9rem;line-height:1.05}.hz span{font-size:1rem}.hz em{font-style:normal;font-size:.85rem;padding:4px 11px;border-radius:99px;background:rgba(255,255,255,.18);display:inline-flex;gap:5px;align-items:center;--mdc-icon-size:17px}
+  .hs{display:flex;gap:2px;height:16px;border-radius:8px;overflow:hidden;margin:14px 0 7px}.hs i{min-width:3px}.hl{display:flex;flex-wrap:wrap;gap:3px 16px;font-size:.85rem}.hl i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;box-shadow:0 0 0 1px rgba(255,255,255,.5)}
+  .zwei{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));margin-bottom:10px}
+  .uhr{display:flex;align-items:flex-end;gap:4px;height:76px;margin-top:12px}.uhr div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-size:.74rem;color:var(--t2)}.uhr i{display:block;border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--f) 40%,transparent);min-height:2px}.uhr .m i{background:var(--f)}.uhr .m{color:var(--primary-text-color);font-weight:700}
+  .ut{display:flex;gap:4px;font-size:.7rem;color:var(--t2);margin-top:3px}.ut span{flex:1;text-align:center}
+  .merk{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}.merk>div{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:14px;background:color-mix(in srgb,var(--f) 9%,var(--fl));line-height:1.45;font-size:.92rem}.merk h3{margin:0}
+  .merk .bi{background:var(--f)}.merk .bi ha-icon{color:#fff;--mdc-icon-size:22px}
+  .reiter button{display:inline-flex;align-items:center;justify-content:center;gap:7px;--mdc-icon-size:19px}
+  @media (max-width:600px){.k .n{font-size:.8rem;gap:7px}.bi{width:32px;height:32px}.reiter button{padding:6px 8px;min-width:0}.alles{padding:8px}.raster{grid-template-columns:repeat(2,minmax(0,1fr))}.k .w{font-size:1.2rem}.karte{padding:10px}
     th,td{padding-left:2px;padding-right:2px}td.zt{width:104px}.reiter button{flex:1 1 0}th.ar,td.ar{display:none}}
   @media (min-width:601px){.nurklein{display:none}}`;
 
@@ -89,14 +106,16 @@
           <button class="rund" id="neu" title="Aktualisieren" aria-label="Aktualisieren"><ha-icon icon="mdi:refresh"></ha-icon></button></div>
         <div class="reiter" id="rt" role="group" aria-label="Ansicht"></div>
         <div id="info" class="hin">Daten werden geladen …</div>
-        <div class="ansicht" data-a="ueber"><section><h2>Zuletzt gewechselt</h2><div class="raster" id="wechsel"></div></section>
-        <section><h2>Zusammenfassung</h2><div class="raster" id="kenn"></div><div class="karte" id="text" style="margin-top:10px"></div></section></div>
+        <div class="ansicht" data-a="ueber"><section><h2><ha-icon icon="mdi:swap-horizontal-circle-outline"></ha-icon>Zuletzt gewechselt</h2><div class="raster" id="wechsel"></div></section>
+        <section><h2><ha-icon icon="mdi:bell-badge-outline"></ha-icon>Zusammenfassung</h2><div id="held"></div><div class="zwei" id="zwei"></div><div class="raster" id="kenn"></div></section>
+        <section><h2><ha-icon icon="mdi:lightbulb-on-outline"></ha-icon>Das fällt auf</h2><div id="text"></div></section></div>
         <section class="ansicht" data-a="dia" hidden><div id="dia"></div></section>
         <section class="karte liste" data-a="liste" hidden><div class="werk"><div class="such"><input id="such" type="text" placeholder="Suchen, z. B. Verschluss oder 51001" aria-label="Meldungen durchsuchen"><button id="weg" hidden aria-label="Suche löschen">✕</button></div></div>
           <div class="chips" id="gr" role="group" aria-label="Art" style="margin-bottom:8px"></div><div class="hin" id="treffer"></div>
           <table><thead><tr><th><button data-s="t"></button></th><th class="ar"><button data-s="g"></button></th><th><button data-s="titel"></button></th></tr></thead><tbody id="zeilen"></tbody></table>
           <div style="text-align:center;padding:12px"><button id="mehr" hidden>Mehr anzeigen</button></div></section>
         <details class="karte"><summary>Erklärung: Was zählt hier wie?</summary><ul class="hin">
+          <li><b>Bildansicht (neu in 3.4):</b> Unter „Zuletzt gewechselt“ zeigt der Balken, wie weit der übliche Abstand (Schnitt im Zeitraum) schon erreicht ist – orange heißt: länger als sonst. Beim Transmitter läuft er bis zum Ablaufdatum. Die kleinen Säulen bei Unterzucker und hohem Zucker zeigen die Tageszeit, die häufigste ist kräftig. Farben wie in den Diagrammen: Blau = Unterzucker, Orange = hoher Zucker, Grün = Gerät.</li>
           <li><b>Zeitraum:</b> Die Auswahl oben gilt für Zusammenfassung, Diagramme und Liste. „Zuletzt gewechselt“ zeigt immer den neuesten Stand, die Durchschnitte darin gelten für den Zeitraum.</li>
           <li><b>Durchschnitt beim Wechsel:</b> mittlerer Abstand zwischen zwei Wechseln. Mehrere Einträge innerhalb einer Stunde zählen als ein Wechsel, beim Sensor innerhalb von drei Stunden.</li>
           <li><b>Pumpenbatterie:</b> YourLoops meldet nur „Pumpenbatterie leer“, nicht den Wechsel und nicht den Ladestand.</li>
@@ -111,7 +130,7 @@
         </div><div class="tip" hidden></div>`;
       const w = this.shadowRoot;
       this._chips("#zr", this._zeitraeume(), () => this._zeitraum, (v) => { this._zeitraum = v; this._anzahl = 50; this._alles(); });
-      this._chips("#rt", [["ueber", "Übersicht"], ["dia", "Diagramme"], ["liste", "Liste"]], () => this._ansicht, (v) => { this._ansicht = v; this._tipWeg(); w.querySelectorAll("[data-a]").forEach((x) => (x.hidden = x.dataset.a !== v)); });
+      this._chips("#rt", [["ueber", "Übersicht", "mdi:view-dashboard-outline"], ["dia", "Diagramme", "mdi:chart-bar"], ["liste", "Liste", "mdi:format-list-bulleted"]], () => this._ansicht, (v) => { this._ansicht = v; this._tipWeg(); w.querySelectorAll("[data-a]").forEach((x) => (x.hidden = x.dataset.a !== v)); });
       this._chips("#gr", [["alle", "Alle"], ...Object.entries(GRUPPEN).map(([k, v]) => [k, v[0]])], () => this._gruppe, (v) => { this._gruppe = v; this._anzahl = 50; this._tabelle(); });
       this.$("#neu").onclick = () => this._laden();
       const such = this.$("#such"), weg = this.$("#weg");
@@ -129,7 +148,7 @@
     }
     _chips(sel, werte, akt, setzen) {
       const el = this.$(sel);
-      el.innerHTML = werte.map(([k, n]) => `<button data-v="${k}" aria-pressed="${akt() === k}">${esc(n)}</button>`).join("");
+      el.innerHTML = werte.map(([k, n, i]) => `<button data-v="${k}" aria-pressed="${akt() === k}">${i ? `<ha-icon icon="${i}"></ha-icon>` : ""}${esc(n)}</button>`).join("");
       el.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; setzen(b.dataset.v); el.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x.dataset.v === akt())); };
     }
     _tip(e) {
@@ -233,40 +252,52 @@
     }
     _vor(ms) { const h = (Date.now() - ms) / STD; return h < 1 ? "gerade eben" : h < 48 ? `vor ${Math.round(h)} Std.` : `vor ${Math.floor(h / 24)} Tagen`; }
     _wechsel(z) {
-      const k = (icon, name, liste, zusatz, einh = "Wechsel") => {
-        const l = liste[liste.length - 1], s = this._abstaende(liste, z);
-        return `<div class="karte k"><div class="n"><ha-icon icon="${icon}"></ha-icon>${name}</div><div class="w">${l ? (l.geschaetzt ? "ca. " : "") + this._dat(l.ms, false) : "–"}</div><div class="z">${l ? (l.geschaetzt ? this._vor(l.ms) : `${this._dat(l.ms).slice(11)} Uhr, ${this._vor(l.ms)}`) : "noch keine Daten"}<br>${s.n} ${s.n === 1 ? einh.replace("Meldungen", "Meldung") : einh} im Zeitraum${s.mittel ? `<br><b>im Schnitt alle ${zahl(s.mittel, 1)} Tage</b>` : ""}${zusatz ? "<br>" + zusatz : ""}</div></div>`;
+      const k = (icon, name, liste, o = {}) => {
+        const l = liste[liste.length - 1], s = this._abstaende(liste, z), einh = o.einh || ["Wechsel", "Wechsel"], her = l ? (Date.now() - l.ms) / TAGMS : 0;
+        const voll = o.ende ? (o.ende - l?.ms) / TAGMS : s.mittel, ueber = !o.ende && s.mittel && her > s.mittel * 1.1;
+        const bar = l && voll > 0 ? `<div class="bar"><i style="width:${Math.min(100, (her / voll) * 100).toFixed(1)}%"></i></div><div class="bu"><span>${zahl(her, 1)} Tage</span><span>${o.ende ? "bis " + this._dat(o.ende, false) : `Ø alle ${zahl(s.mittel, 1)} Tage`}</span></div>` : "";
+        const mc = [`${s.n} ${einh[s.n === 1 ? 0 : 1]} im Zeitraum`, ...(o.chips || [])].map((x) => `<span>${x}</span>`).join("");
+        return `<div class="karte k" style="--f:${ueber ? "var(--s2)" : o.farbe || "#1c8f86"}"><div class="n"><span class="bi"><ha-icon icon="${icon}"></ha-icon></span>${name}</div><div class="w">${l ? (l.geschaetzt ? "ca. " : "") + this._dat(l.ms, false) : "–"}</div><div class="z">${l ? `<span class="vor">${this._vor(l.ms)}</span>${l.geschaetzt ? "" : ` ${this._dat(l.ms).slice(11)} Uhr`}` : "noch keine Daten"}</div>${bar}<div class="mc">${mc}</div></div>`;
       };
       const t = this._w.transmitter[this._w.transmitter.length - 1];
-      const ende = Date.parse(this._hass.states["sensor.yourloops_transmitter_ende"]?.state || t?.ende || "");
+      const ende = Date.parse(this._hass.states["sensor.yourloops_transmitter_ende"]?.state || "") || Date.parse(t?.ende || "") || 0;
       this.$("#wechsel").innerHTML = k("mdi:cup-water", "Reservoir", this._w.reservoir) + k("mdi:needle", "Katheter", this._w.katheter) + k("mdi:access-point", "Dexcom-Sensor", this._w.sensor)
-        + k("mdi:radio-tower", "Transmitter", this._w.transmitter, [t?.kennung ? esc(t.kennung) : "", ende ? "läuft bis " + this._dat(ende, false) : ""].filter(Boolean).join(", "))
-        + k("mdi:battery-alert-variant-outline", "Pumpenbatterie leer gemeldet", this._w.batterie, "Wechsel selbst wird nicht gemeldet", "Meldungen");
+        + k("mdi:radio-tower", "Transmitter", this._w.transmitter, { ende, chips: t?.kennung ? [esc(t.kennung)] : [] })
+        + k("mdi:battery-alert-variant-outline", "Pumpenbatterie leer gemeldet", this._w.batterie, { farbe: "#8e63c7", einh: ["Meldung", "Meldungen"], chips: ["Wechsel wird nicht gemeldet"] });
     }
     _kennzahlen(im, z, tage) {
       const g = (n) => im.filter((e) => e.g === n), alarme = im.filter((e) => e.k === "alarm"), kh = g("kh"), empf = kh.filter((e) => e.empf);
+      const hypo = g("hypo"), hyper = g("hyper"), geraet = g("geraet");
       const code = (c) => alarme.filter((e) => e.code === c).length, sum = (a) => a.reduce((s, e) => s + e.kh, 0);
-      const k = (n, w, t) => `<div class="karte k"><div class="n">${n}</div><div class="w">${w}</div><div class="z">${t}</div></div>`;
+      const k = (icon, farbe, n, w, chips, mehr = "") => `<div class="karte k" style="--f:${farbe}"><div class="n"><span class="bi"><ha-icon icon="${icon}"></ha-icon></span>${n}</div><div class="w">${w}</div>${mehr}<div class="mc">${chips.filter(Boolean).map((x) => `<span>${x}</span>`).join("")}</div></div>`;
+      const mal = (n, t) => (n ? `${n}× ${t}` : "");
       const mitTag = new Set(alarme.map((e) => e.l.tag)), ersterT = this._lokal(z.von).tag, letzterT = this._lokal(z.bis - 1).tag;
       let frei = 0, serie = 0, max = 0; for (let t = ersterT; t <= letzterT; t++) { if (mitTag.has(t)) serie = 0; else { frei++; max = Math.max(max, ++serie); } }
-      const nacht = g("hypo").filter((e) => e.l.hour < 6).length;
-      this.$("#kenn").innerHTML = k("Alarme und Warnungen", alarme.length, `${zahl(alarme.length / tage, 1)} pro Tag`)
-        + k("Unterzucker", g("hypo").length, `davon ${code("12000") + code("24000")} „akut“ oder „lange niedrig“, ${nacht} zwischen 0 und 6 Uhr`)
-        + k("Hoher Zucker", g("hyper").length, `${code("20102")}× rascher Anstieg, ${code("15000")}× lange sehr hoch`)
-        + k("Gerätemeldungen", g("geraet").length, `${code("51004")}× Verschluss, ${code("51002")}× Reservoir leer, ${code("51001")}× Batterie leer`)
-        + k("KH bei Unterzucker empfohlen", empf.length, `${zahl(sum(empf))} g bestätigt, ${empf.filter((e) => e.art === "hybrid").length}× Menge geändert${empf.length ? `, Ø ${zahl(sum(empf) / empf.length)} g` : ""}`)
-        + k("KH selbst eingetragen", kh.length - empf.length, `${zahl(sum(kh) - sum(empf))} g ohne Empfehlung`)
-        + k("Tage ohne Meldung", frei, `längste Serie: ${max} ${max === 1 ? "Tag" : "Tage"}`);
+      const nacht = hypo.filter((e) => e.l.hour < 6).length;
+      const uhr = (a) => { const c = Array(8).fill(0); a.forEach((e) => c[Math.floor(e.l.hour / 3)]++); const m = Math.max(1, ...c); return `<div class="uhr" role="img" aria-label="Verteilung über den Tag">${c.map((n) => `<div class="${n === m && a.length ? "m" : ""}">${n || ""}<i style="height:${((n / m) * 52).toFixed(0)}px"></i></div>`).join("")}</div><div class="ut">${c.map((_, i) => `<span>${i * 3}–${i * 3 + 3}</span>`).join("")}</div>`; };
+
+      // Vergleich mit dem gleich langen Zeitraum davor
+      const lang = z.bis - z.von, vv = z.von - lang; let vergleich = "";
+      if (vv >= this._beginn) { const v = this._e.filter((e) => e.k === "alarm" && e.ms >= vv && e.ms < z.von).length, d = alarme.length - v; vergleich = `<em><ha-icon icon="${d > 0 ? "mdi:trending-up" : d < 0 ? "mdi:trending-down" : "mdi:trending-neutral"}"></ha-icon>${d === 0 ? "gleich viele wie" : `${Math.abs(d)} ${d > 0 ? "mehr" : "weniger"} als`} in den ${zahl(tage)} Tagen davor (${v})</em>`; }
+      const teile = [["--s1", "Unterzucker", hypo.length], ["--s2", "Hoher Zucker", hyper.length], ["--s3", "Gerät", geraet.length]].filter((t) => t[2]);
+      this.$("#held").innerHTML = `<div class="held"><div class="deko"><ha-icon icon="mdi:bell-ring-outline"></ha-icon></div><div class="hz"><div><b>${alarme.length}</b> <span>Alarme und Warnungen</span></div><em><ha-icon icon="mdi:calendar-today"></ha-icon>${zahl(alarme.length / tage, 1)} pro Tag</em>${vergleich}</div>`
+        + (teile.length ? `<div class="hs">${teile.map((t) => `<i style="flex:${t[2]} 0 0;background:var(${t[0]})"></i>`).join("")}</div><div class="hl">${teile.map((t) => `<span><i style="background:var(${t[0]})"></i>${t[1]} <b>${t[2]}</b></span>`).join("")}</div>` : "") + "</div>";
+      this.$("#zwei").innerHTML = k("mdi:arrow-down-bold", "var(--s1)", "Unterzucker", hypo.length, [mal(code("12000") + code("24000"), "„akut“ oder „lange niedrig“"), mal(nacht, "zwischen 0 und 6 Uhr")], uhr(hypo))
+        + k("mdi:arrow-up-bold", "var(--s2)", "Hoher Zucker", hyper.length, [mal(code("20102"), "rascher Anstieg"), mal(code("15000"), "lange sehr hoch")], uhr(hyper));
+      this.$("#kenn").innerHTML = k("mdi:cellphone-cog", "var(--s3)", "Gerätemeldungen", geraet.length, [mal(code("51004"), "Verschluss"), mal(code("51002"), "Reservoir leer"), mal(code("51001"), "Batterie leer")])
+        + k("mdi:candy-outline", "#d0568f", "KH bei Unterzucker empfohlen", empf.length, [`${zahl(sum(empf))} g bestätigt`, empf.length ? `Ø ${zahl(sum(empf) / empf.length)} g` : "", mal(empf.filter((e) => e.art === "hybrid").length, "Menge geändert")])
+        + k("mdi:hand-back-right-outline", "#8e63c7", "KH selbst eingetragen", kh.length - empf.length, [`${zahl(sum(kh) - sum(empf))} g ohne Empfehlung`])
+        + k("mdi:star-outline", "#c79200", "Tage ohne Meldung", frei, [`längste Serie: ${max} ${max === 1 ? "Tag" : "Tage"}`]);
+
       const s = [], meist = (a, f, n) => { const c = Array(n).fill(0); a.forEach((e) => c[f(e)]++); const m = Math.max(...c); return m > 1 ? [c.indexOf(m), m] : null; };
+      const m = (icon, farbe, titel, text) => s.push(`<div style="--f:${farbe}"><span class="bi"><ha-icon icon="${icon}"></ha-icon></span><div><h3>${titel}</h3>${text}</div></div>`);
       const r = this._abstaende(this._w.reservoir, z), se = this._abstaende(this._w.sensor, z);
-      if (r.mittel) s.push(`Das Reservoir wurde <b>${r.n}-mal</b> gewechselt, im Schnitt <b>alle ${zahl(r.mittel, 1)} Tage</b> (kürzester Abstand ${zahl(Math.min(...r.a.map((x) => x.tage)), 1)}, längster ${zahl(Math.max(...r.a.map((x) => x.tage)), 1)} Tage).`);
-      if (se.n) { const kurz = se.a.filter((x) => x.tage < 9.5).length; s.push(`<b>${se.n} Dexcom-Sensoren</b> wurden gestartet${se.mittel ? `, im Schnitt alle ${zahl(se.mittel, 1)} Tage` : ""}${kurz ? `. Bei ${kurz} ${kurz === 1 ? "Wechsel" : "Wechseln"} lief der vorige Sensor weniger als 9,5 Tage` : ""}.`); }
-      if (empf.length) s.push(`Das System hat bei Unterzucker <b>${empf.length}-mal KH empfohlen</b>, das ist etwa alle ${zahl(tage / empf.length, 1)} Tage.`);
-      const hh = meist(g("hypo"), (e) => Math.floor(e.l.hour / 3), 8); if (hh) s.push(`Unterzucker-Meldungen kamen am häufigsten zwischen ${hh[0] * 3} und ${hh[0] * 3 + 3} Uhr (${hh[1]}×).`);
-      const yh = meist(g("hyper"), (e) => Math.floor(e.l.hour / 3), 8); if (yh) s.push(`Meldungen zu hohem Zucker kamen am häufigsten zwischen ${yh[0] * 3} und ${yh[0] * 3 + 3} Uhr (${yh[1]}×).`);
-      const lang = z.bis - z.von, vv = z.von - lang;
-      if (vv >= this._beginn) { const v = this._e.filter((e) => e.k === "alarm" && e.ms >= vv && e.ms < z.von).length, d = alarme.length - v; s.push(`Gegenüber den ${zahl(tage)} Tagen davor: ${d === 0 ? "gleich viele Alarme und Warnungen" : `${Math.abs(d)} ${d > 0 ? "mehr" : "weniger"} Alarme und Warnungen (${v} → ${alarme.length})`}.`); }
-      this.$("#text").innerHTML = s.length ? `<ul>${s.map((x) => `<li>${x}</li>`).join("")}</ul>` : `<span class="hin">Für diesen Zeitraum gibt es nichts zusammenzufassen.</span>`;
+      const hh = meist(hypo, (e) => Math.floor(e.l.hour / 3), 8); if (hh) m("mdi:clock-alert-outline", "var(--s1)", `Unterzucker oft ${hh[0] * 3}–${hh[0] * 3 + 3} Uhr`, `Dort kamen die meisten Meldungen: <b>${hh[1]} von ${hypo.length}</b>.`);
+      const yh = meist(hyper, (e) => Math.floor(e.l.hour / 3), 8); if (yh) m("mdi:clock-alert-outline", "var(--s2)", `Hoher Zucker oft ${yh[0] * 3}–${yh[0] * 3 + 3} Uhr`, `Dort kamen die meisten Meldungen: <b>${yh[1]} von ${hyper.length}</b>.`);
+      if (empf.length) m("mdi:candy-outline", "#d0568f", `KH-Empfehlung etwa alle ${zahl(tage / empf.length, 1)} Tage`, `Das System hat bei Unterzucker <b>${empf.length}-mal</b> KH empfohlen.`);
+      if (r.mittel) m("mdi:cup-water", "#1c8f86", `Reservoir alle ${zahl(r.mittel, 1)} Tage`, `<b>${r.n}-mal</b> gewechselt, kürzester Abstand ${zahl(Math.min(...r.a.map((x) => x.tage)), 1)}, längster ${zahl(Math.max(...r.a.map((x) => x.tage)), 1)} Tage.`);
+      if (se.n) { const kurz = se.a.filter((x) => x.tage < 9.5).length; m("mdi:access-point", "#1c8f86", se.mittel ? `Sensor alle ${zahl(se.mittel, 1)} Tage` : "Dexcom-Sensor", `<b>${se.n} ${se.n === 1 ? "Sensor" : "Sensoren"}</b> gestartet${kurz ? `. Bei ${kurz} ${kurz === 1 ? "Wechsel" : "Wechseln"} lief der vorige weniger als 9,5 Tage` : ""}.`); }
+      this.$("#text").innerHTML = s.length ? `<div class="merk">${s.join("")}</div>` : `<span class="hin">Für diesen Zeitraum gibt es nichts zusammenzufassen.</span>`;
     }
 
     // ---------------------------------------------------------------- Diagramme
@@ -402,7 +433,7 @@
           + karte("Reservoirwechsel nach Uhrzeit", "Anzahl je Stunde des Tages", [], S(je24(rw, ["Wechsel", "Wechsel"]), EIN, { name: "Reservoirwechsel nach Uhrzeit" }), !rw.length)
           + karte("Dexcom-Sensor: Tage bis zum Wechsel", `gestrichelt: Schnitt ${zahl(ss.mittel, 1)} Tage`, [], ssvg, !ss.a.length)],
       ];
-      this.$("#dia").innerHTML = gruppen.map(([k, n, h]) => `<details class="gruppe" data-g="${k}" ${this._zu.has(k) ? "" : "open"}><summary>${n}</summary><div class="dia">${h}</div></details>`).join("");
+      this.$("#dia").innerHTML = gruppen.map(([k, n, h]) => `<details class="gruppe" data-g="${k}" ${this._zu.has(k) ? "" : "open"}><summary><ha-icon icon="${{ verlauf: "mdi:chart-line", zeit: "mdi:clock-outline", kh: "mdi:candy-outline", technik: "mdi:cellphone-cog" }[k]}"></ha-icon>${n}</summary><div class="dia">${h}</div></details>`).join("");
     }
 
     // ---------------------------------------------------------------- Liste
@@ -416,7 +447,7 @@
       this.shadowRoot.querySelectorAll("th button").forEach((b) => { const an = b.dataset.s === s; b.textContent = namen[b.dataset.s] + (an ? (r > 0 ? " ▲" : " ▼") : ""); b.parentElement.setAttribute("aria-sort", an ? (r > 0 ? "ascending" : "descending") : "none"); });
       this.$("#treffer").textContent = l.length ? `${l.length} ${l.length === 1 ? "Eintrag" : "Einträge"}` : "Nichts gefunden. Anderen Begriff, eine andere Art oder einen längeren Zeitraum wählen.";
       this.$("#zeilen").innerHTML = l.slice(0, this._anzahl).map((e) => {
-        const a = `<span class="art"><ha-icon icon="${GRUPPEN[e.g][1]}"></ha-icon>${GRUPPEN[e.g][0]}</span>`, d = this._dat(e.ms);
+        const f = { hypo: "--s1", hyper: "--s2", geraet: "--s3" }[e.g] || "--t2", a = `<span class="art bunt" style="--f:var(${f})"><ha-icon icon="${GRUPPEN[e.g][1]}"></ha-icon>${GRUPPEN[e.g][0]}</span>`, d = this._dat(e.ms);
         return `<tr><td class="zt">${WT[e.l.wt]} ${d.slice(0, 10)}<br>${d.slice(11)}</td><td class="ar">${a}</td><td>${esc(e.titel)}<div class="det"><span class="nurklein">${GRUPPEN[e.g][0]}${e.det ? " · " : ""}</span>${esc(e.det)}</div></td></tr>`;
       }).join("");
       this.$("#mehr").hidden = l.length <= this._anzahl;
